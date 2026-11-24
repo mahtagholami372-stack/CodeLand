@@ -1,0 +1,743 @@
+{
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-17T13:34:59.108Z",
+  "instagramHandle": "@YOUR_HANDLE",
+  "regions": [
+    {
+      "id": "html_island",
+      "orderIndex": 1,
+      "titleFa": "جزیره HTML",
+      "titleEn": "HTML Island",
+      "subtitleFa": "ساختار اسکلت صفحات وب",
+      "descriptionFa": "در این جزیره با تگ‌های پایه، ساختار سند HTML، لینک‌ها، تصاویر و فرم‌ها آشنا می‌شوید.",
+      "accentHex": "#E06D3B",
+      "mapNodeKey": "island_html",
+      "isPremium": false,
+      "requiredSku": null,
+      "levels": [
+        {
+          "id": "html_lvl_1",
+          "regionId": "html_island",
+          "orderIndex": 1,
+          "titleFa": "اسکلت یک صفحه HTML",
+          "titleEn": "Anatomy of an HTML Document",
+          "xpReward": 50,
+          "estimatedMinutes": 3,
+          "lesson": {
+            "titleFa": "ساختار اصلی سند HTML5",
+            "titleEn": "HTML5 Document Skeleton",
+            "summaryFa": "هر صفحه وب با یک ساختار استاندارد شامل <!DOCTYPE html>، تگ <html>، <head> و <body> ساخته می‌شود.",
+            "bodyFa": "در HTML5 خط اول همیشه <!DOCTYPE html> است تا مرورگر بفهمد صفحه با استاندارد مدرن نوشته شده است. بخش <head> اطلاعات پشت‌صحنه مثل <title> و تنظیمات charset را نگه می‌دارد، و هر چیزی که کاربر روی صفحه می‌بیند داخل <body> قرار می‌گیرد.",
+            "keyTakeawayFa": "تنظیمات و عنوان تب مرورگر در <head> و محتوای دیدنی کاربر در <body> نوشته می‌شود.",
+            "codeLanguage": "html",
+            "codeSnippet": "<!DOCTYPE html>\n<html lang=\"fa\" dir=\"rtl\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <title>سرزمین کد</title>\n  </head>\n  <body>\n    <h1>سلام دنیا!</h1>\n    <p>اولین صفحه HTML من.</p>\n  </body>\n</html>"
+          },
+          "questions": [
+            {
+              "id": "html_1_q1",
+              "questionFa": "خط <!DOCTYPE html> در ابتدای فایل چه نقشی دارد؟",
+              "optionsFa": [
+                "به مرورگر اعلام می‌کند که سند از استاندارد HTML5 پیروی می‌کند",
+                "فونت پیش‌فرض صفحه را روی Vazirmatn تنظیم می‌کند",
+                "محتوای صفحه را به صورت خودکار راست‌چین می‌کند",
+                "کدهای CSS را به فایل متصل می‌کند"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "اعلان <!DOCTYPE html> مرورگر را در حالت استاندارد HTML5 قرار می‌دهد.",
+              "hintFa": "به کلمه DOC (سند) و TYPE (نوع) در نام این دستور دقت کنید."
+            },
+            {
+              "id": "html_1_q2",
+              "questionFa": "کدام تگ تمام محتوای قابل مشاهده توسط کاربر را در خود جای می‌دهد؟",
+              "optionsFa": [
+                "<head>",
+                "<meta>",
+                "<body>",
+                "<title>"
+              ],
+              "correctIndex": 2,
+              "explanationFa": "تگ <body> بدنه اصلی صفحه است و تمام متن‌ها، عکس‌ها و دکمه‌ها داخل آن قرار می‌گیرند.",
+              "hintFa": "ترجمه انگلیسی «بدنه» را به یاد بیاورید."
+            },
+            {
+              "id": "html_1_q3",
+              "questionFa": "تگ <title> معمولاً در کجای سند قرار می‌گیرد و کجا نمایش داده می‌شود؟",
+              "optionsFa": [
+                "در <body> قرار می‌گیرد و بالای پاراگراف نمایش داده می‌شود",
+                "در <head> قرار می‌گیرد و در عنوان تب مرورگر نمایش داده می‌شود",
+                "خارج از تگ <html> قرار می‌گیرد",
+                "فقط برای ساخت تیترهای داخل مقاله استفاده می‌شود"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ <title> جزو متادیتای صفحه در <head> است و عنوان تب مرورگر را می‌سازد.",
+              "hintFa": "تگ‌های <head> مستقیماً در صفحه رندر نمی‌شوند، بلکه در تب مرورگر دیده می‌شوند."
+            },
+            {
+              "id": "html_1_q4",
+              "questionFa": "ویژگی dir=\"rtl\" روی تگ <html> چه کاری انجام می‌دهد؟",
+              "optionsFa": [
+                "صفحه را به حالت تاریک می‌برد",
+                "جهت نمایش متن و چیدمان صفحه را راست‌به‌چپ (RTL) می‌کند",
+                "کدها را رمزنگاری می‌کند",
+                "حجم صفحه را کاهش می‌دهد"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "مقدار rtl مخفف Right-to-Left است و برای زبان‌هایی مثل فارسی ضروری است.",
+              "hintFa": "RTL مخفف Right-To-Left است."
+            },
+            {
+              "id": "html_1_q5",
+              "questionFa": "چرا از <meta charset=\"UTF-8\" /> استفاده می‌کنیم؟",
+              "optionsFa": [
+                "برای اینکه حروف فارسی و کاراکترهای خاص بدون به‌هم‌ریختگی نمایش داده شوند",
+                "برای افزایش سرعت اینترنت کاربر",
+                "برای ساخت جدول در صفحه",
+                "برای اجرای کدهای JavaScript"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "کدگذاری UTF-8 از تمام حروف فارسی، انگلیسی و ایموجی‌ها پشتیبانی می‌کند.",
+              "hintFa": "بدون UTF-8 حروف فارسی ممکن است به شکل علامت سوال نمایش داده شوند."
+            }
+          ]
+        },
+        {
+          "id": "html_lvl_2",
+          "regionId": "html_island",
+          "orderIndex": 2,
+          "titleFa": "تیترها، پاراگراف و تاکید متن",
+          "titleEn": "Headings, Paragraphs & Text",
+          "xpReward": 55,
+          "estimatedMinutes": 3,
+          "lesson": {
+            "titleFa": "ساختاردهی متن با تگ‌های تایپوگرافی",
+            "titleEn": "Structuring Text Content",
+            "summaryFa": "برای تیترها از <h1> تا <h6>، برای متن عادی از <p> و برای تاکید معنایی از <strong> و <em> استفاده می‌کنیم.",
+            "bodyFa": "تگ <h1> مهم‌ترین تیتر صفحه است و بهتر است در هر صفحه فقط یک بار برای عنوان اصلی استفاده شود. تگ <p> یک پاراگراف می‌سازد. اگر می‌خواهید عبارتی را با اهمیت بالا بولد کنید، به جای <b> از <strong> استفاده کنید چون موتورهای جستجو و صفحه‌خوان‌ها معنای آن را می‌فهمند.",
+            "keyTakeawayFa": "تگ‌های <h1> تا <h6> سلسله‌مراتب معنایی می‌سازند، نه صرفاً سایز فونت.",
+            "codeLanguage": "html",
+            "codeSnippet": "<article>\n  <h1>آموزش طراحی وب مدرن</h1>\n  <p>\n    یادگیری <strong>HTML</strong> اولین قدم برای ساخت\n    <em>وب‌سایت‌های استاندارد</em> است.\n  </p>\n  <h2>چرا ساختار مهم است؟</h2>\n  <p>کد تمیز هم برای کاربر و هم برای SEO بهتر است.</p>\n</article>"
+          },
+          "questions": [
+            {
+              "id": "html_2_q1",
+              "questionFa": "کدام تگ بالاترین سطح اهمیت در تیترهای HTML را دارد؟",
+              "optionsFa": [
+                "<h6>",
+                "<h1>",
+                "<header>",
+                "<p>"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "در سلسله‌مراتب تیترها، <h1> بالاترین اهمیت و <h6> کمترین سطح تیتر را دارد.",
+              "hintFa": "شماره کوچک‌تر به معنای اولویت بالاتر است."
+            },
+            {
+              "id": "html_2_q2",
+              "questionFa": "برای ساخت یک پاراگراف متن معمولی از کدام تگ استفاده می‌شود؟",
+              "optionsFa": [
+                "<text>",
+                "<para>",
+                "<p>",
+                "<span>"
+              ],
+              "correctIndex": 2,
+              "explanationFa": "تگ <p> مخفف Paragraph است و یک بلوک پاراگراف جدید ایجاد می‌کند.",
+              "hintFa": "حرف اول کلمه Paragraph."
+            },
+            {
+              "id": "html_2_q3",
+              "questionFa": "تفاوت اصلی تگ <strong> با <b> چیست؟",
+              "optionsFa": [
+                "<strong> فقط متن را رنگی می‌کند",
+                "<strong> علاوه بر ضخیم کردن، اهمیت معنایی (Semantic) را به مرورگر و SEO منتقل می‌کند",
+                "<b> فقط در موبایل کار می‌کند",
+                "هیچ تفاوتی وجود ندارد و <b> جدیدتر است"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ <strong> یک تگ معنایی است که اهمیت کلمه را برای دسترسی‌پذیری و موتورهای جستجو مشخص می‌کند.",
+              "hintFa": "HTML مدرن روی مفهوم Semantic (معنایی) تاکید دارد."
+            },
+            {
+              "id": "html_2_q4",
+              "questionFa": "چند تگ <h1> در یک صفحه استاندارد مقاله توصیه می‌شود؟",
+              "optionsFa": [
+                "به ازای هر پاراگراف یک <h1>",
+                "معمولاً فقط یک <h1> برای عنوان اصلی صفحه",
+                "حداقل ۵ عدد <h1>",
+                "تگ <h1> اصلاً نباید استفاده شود"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "داشتن یک <h1> یکتا برای موضوع اصلی صفحه، ساختار سند را شفاف و برای SEO ایده‌آل می‌کند.",
+              "hintFa": "هر کتاب معمولاً یک عنوان اصلی روی جلد دارد."
+            },
+            {
+              "id": "html_2_q5",
+              "questionFa": "تگ <em> به صورت پیش‌فرض چه تاثیری روی متن دارد؟",
+              "optionsFa": [
+                "متن را خط‌خورده می‌کند",
+                "تاکید معنایی ایجاد کرده و متن را به صورت کج (Italic) نمایش می‌دهد",
+                "متن را به لینک تبدیل می‌کند",
+                "یک خط افقی می‌کشد"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ <em> مخفف Emphasis است و تاکید گفتاری/نوشتاری را نشان می‌دهد.",
+              "hintFa": "<em> مخفف کلمه Emphasis است."
+            }
+          ]
+        },
+        {
+          "id": "html_lvl_3",
+          "regionId": "html_island",
+          "orderIndex": 3,
+          "titleFa": "لینک‌ها، تصاویر و Attributeها",
+          "titleEn": "Links, Images & Attributes",
+          "xpReward": 60,
+          "estimatedMinutes": 4,
+          "lesson": {
+            "titleFa": "اتصال صفحات و نمایش تصویر با ویژگی‌ها",
+            "titleEn": "Connecting Pages & Media",
+            "summaryFa": "ویژگی‌ها (Attributes) اطلاعات اضافی به تگ می‌دهند؛ مثل href برای لینک <a> و src و alt برای تصویر <img>.",
+            "bodyFa": "تگ <a> با ویژگی href آدرس مقصد لینک را مشخص می‌کند. اگر بخواهید لینک در تب جدید باز شود از target=\"_blank\" به همراه rel=\"noopener noreferrer\" استفاده کنید. تگ <img> تگ خودبسته است و دو ویژگی حیاتی دارد: src (آدرس تصویر) و alt (متن جایگزین برای زمانی که عکس لود نشود یا کاربر از صفحه‌خوان استفاده کند).",
+            "keyTakeawayFa": "هرگز تگ <img> را بدون ویژگی alt رها نکنید؛ هم برای دسترسی‌پذیری و هم SEO حیاتی است.",
+            "codeLanguage": "html",
+            "codeSnippet": "<a href=\"https://instagram.com/codeland\" target=\"_blank\" rel=\"noopener noreferrer\">\n  صفحه اینستاگرام سرزمین کد\n</a>\n\n<img\n  src=\"/images/robot-mascot.png\"\n  alt=\"ربات راهنمای سرزمین کد\"\n  width=\"160\"\n  height=\"160\"\n/>"
+          },
+          "questions": [
+            {
+              "id": "html_3_q1",
+              "questionFa": "کدام ویژگی در تگ <a> آدرس مقصد لینک را تعیین می‌کند؟",
+              "optionsFa": [
+                "src",
+                "link",
+                "href",
+                "url"
+              ],
+              "correctIndex": 2,
+              "explanationFa": "ویژگی href مخفف Hypertext Reference است و مقصد لینک را مشخص می‌کند.",
+              "hintFa": "تگ <img> از src استفاده می‌کند، اما تگ <a> ویژگی مخصوص به خودش را دارد."
+            },
+            {
+              "id": "html_3_q2",
+              "questionFa": "نقش ویژگی alt در تگ <img> چیست؟",
+              "optionsFa": [
+                "تغییر رنگ حاشیه تصویر",
+                "ارائه متن توضیحی جایگزین برای صفحه‌خوان‌ها و زمان عدم بارگذاری عکس",
+                "بزرگ‌نمایی تصویر هنگام کلیک",
+                "تنظیم کیفیت فشرده‌سازی عکس"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "متن alt توسط ابزارهای نابینایان خوانده می‌شود و در صورت خطای لود عکس نمایش داده می‌شود.",
+              "hintFa": "alt مخفف Alternative Text (متن جایگزین) است."
+            },
+            {
+              "id": "html_3_q3",
+              "questionFa": "برای باز شدن یک لینک در تب جدید مرورگر کدام مقدار به ویژگی target داده می‌شود؟",
+              "optionsFa": [
+                "_self",
+                "_new",
+                "_blank",
+                "_tab"
+              ],
+              "correctIndex": 2,
+              "explanationFa": "مقدار target=\"_blank\" مرورگر را راهنمایی می‌کند صفحه مقصد را در یک تب جدید باز کند.",
+              "hintFa": "به معنی «برگه خالی/تازه» در انگلیسی فکر کنید."
+            },
+            {
+              "id": "html_3_q4",
+              "questionFa": "تگ <img> از نظر بستن تگ چه ویژگی خاصی دارد؟",
+              "optionsFa": [
+                "حتماً باید تگ پایانی </img> داشته باشد",
+                "یک تگ خالی (Void/Self-closing) است و تگ پایانی ندارد",
+                "فقط داخل تگ <p> کار می‌کند",
+                "نیازی به src ندارد"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ‌هایی مثل <img>، <br> و <meta> محتوای متنی داخل خود ندارند و Void Element هستند.",
+              "hintFa": "آیا تا به حال </img> را در کدهای استاندارد دیده‌اید؟"
+            },
+            {
+              "id": "html_3_q5",
+              "questionFa": "در یک تگ HTML، جفتِ name=\"value\" چه نامیده می‌شود؟",
+              "optionsFa": [
+                "Selector",
+                "Attribute",
+                "Protocol",
+                "Function"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "به ویژگی‌هایی که داخل تگ باز قرار می‌گیرند (مثل href یا src) Attribute گفته می‌شود.",
+              "hintFa": "تیتر این درس را دوباره به انگلیسی مرور کنید."
+            }
+          ]
+        },
+        {
+          "id": "html_lvl_4",
+          "regionId": "html_island",
+          "orderIndex": 4,
+          "titleFa": "لیست‌ها و تگ‌های معنایی",
+          "titleEn": "Lists & Semantic HTML5",
+          "xpReward": 65,
+          "estimatedMinutes": 4,
+          "lesson": {
+            "titleFa": "نظم‌دهی با لیست‌ها و Semantic Tags",
+            "titleEn": "Ordered/Unordered Lists & Semantic Layout",
+            "summaryFa": "برای لیست‌های ترتیبی از <ol> و غیرترتیبی از <ul> استفاده می‌کنیم، و برای بخش‌های صفحه از <header>، <nav>، <main> و <footer>.",
+            "bodyFa": "هر آیتم داخل لیست باید در تگ <li> قرار بگیرد. در HTML مدرن، به جای اینکه کل صفحه را با <div> پر کنیم، از تگ‌های معنایی استفاده می‌کنیم: <nav> برای منوی ناوبری، <main> برای محتوای اصلی یکتای صفحه، و <footer> برای پاورقی.",
+            "keyTakeawayFa": "کدهای Semantic خوانایی پروژه را بالا می‌برند و به ابزارهای دسترسی‌پذیری کمک می‌کنند.",
+            "codeLanguage": "html",
+            "codeSnippet": "<header>\n  <nav>\n    <ul>\n      <li><a href=\"#map\">نقشه</a></li>\n      <li><a href=\"#profile\">پروفایل</a></li>\n    </ul>\n  </nav>\n</header>\n<main>\n  <section>\n    <h2>مراحل امروز</h2>\n    <ol>\n      <li>مرور درس</li>\n      <li>حل آزمون ۵ سوالی</li>\n    </ol>\n  </section>\n</main>"
+          },
+          "questions": [
+            {
+              "id": "html_4_q1",
+              "questionFa": "برای ساخت یک لیست شماره‌دار (ترتیبی) از کدام تگ استفاده می‌شود؟",
+              "optionsFa": [
+                "<ul>",
+                "<ol>",
+                "<dl>",
+                "<list>"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ <ol> مخفف Ordered List (لیست مرتب) است و به صورت پیش‌فرض شماره‌گذاری می‌کند.",
+              "hintFa": "حرف O اول کلمه Ordered است."
+            },
+            {
+              "id": "html_4_q2",
+              "questionFa": "فرزندان مستقیم تگ‌های <ul> و <ol> باید کدام تگ باشند؟",
+              "optionsFa": [
+                "<item>",
+                "<li>",
+                "<p>",
+                "<span>"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ <li> مخفف List Item است و هر ردیف لیست را تشکیل می‌دهد.",
+              "hintFa": "مخفف List Item چیست؟"
+            },
+            {
+              "id": "html_4_q3",
+              "questionFa": "کدام تگ معنایی برای نگهداری منوی لینک‌های اصلی ناوبری سایت طراحی شده است؟",
+              "optionsFa": [
+                "<menu-bar>",
+                "<nav>",
+                "<links>",
+                "<aside>"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ <nav> مخفف Navigation است و بخش ناوبری صفحه را مشخص می‌کند.",
+              "hintFa": "سه حرف اول Navigation."
+            },
+            {
+              "id": "html_4_q4",
+              "questionFa": "چرا استفاده از <main> و <article> به جای <div> خالص بهتر است؟",
+              "optionsFa": [
+                "چون <div> در مرورگرهای جدید حذف شده است",
+                "چون معنای ساختاری بخش‌ها را برای مرورگر، موتور جستجو و صفحه‌خوان‌ها روشن می‌کند",
+                "چون <main> خودکار انیمیشن می‌سازد",
+                "چون کدهای داخل <main> سریع‌تر دانلود می‌شوند"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "تگ‌های Semantic به ماشین‌ها و توسعه‌دهندگان می‌گویند هر بخش چه نقشی در صفحه دارد.",
+              "hintFa": "تگ‌های معنایی نقش محتوا را توصیف می‌کنند."
+            },
+            {
+              "id": "html_4_q5",
+              "questionFa": "برای یک لیست نقطه‌ای بدون اهمیت ترتیب (مثل منوی سایت) کدام تگ مناسب‌تر است؟",
+              "optionsFa": [
+                "<ul>",
+                "<ol>",
+                "<table>",
+                "<form>"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "تگ <ul> مخفف Unordered List برای مواردی که ترتیب عددی ندارند استفاده می‌شود.",
+              "hintFa": "حرف U اول کلمه Unordered است."
+            }
+          ]
+        },
+        {
+          "id": "html_lvl_5",
+          "regionId": "html_island",
+          "orderIndex": 5,
+          "titleFa": "فرم‌ها و دریافت ورودی کاربر",
+          "titleEn": "Forms, Labels & Inputs",
+          "xpReward": 75,
+          "estimatedMinutes": 5,
+          "lesson": {
+            "titleFa": "ساخت فرم استاندارد و قابل دسترس",
+            "titleEn": "Accessible HTML Forms",
+            "summaryFa": "فرم‌ها با تگ <form> ساخته می‌شوند و هر <input> باید با ویژگی for و id به یک <label> متصل شود.",
+            "bodyFa": "برای دریافت ایمیل، رمز یا نظر کاربر از <input> با type مناسب (مثل email، password یا text) استفاده می‌کنیم. اتصال <label for=\"email\"> به <input id=\"email\"> باعث می‌شود با کلیک روی برچسب، فیلد فعال شود و کاربران دارای اختلال بینایی تجربه درستی داشته باشند. دکمه ارسال نیز معمولاً <button type=\"submit\"> است.",
+            "keyTakeawayFa": "ویژگی for در <label> باید دقیقاً برابر با id در <input> باشد.",
+            "codeLanguage": "html",
+            "codeSnippet": "<form action=\"/api/subscribe\" method=\"post\">\n  <label for=\"user-email\">ایمیل شما:</label>\n  <input\n    id=\"user-email\"\n    name=\"email\"\n    type=\"email\"\n    placeholder=\"dev@example.com\"\n    required\n  />\n  <button type=\"submit\">عضویت در خبرنامه</button>\n</form>"
+          },
+          "questions": [
+            {
+              "id": "html_5_q1",
+              "questionFa": "چگونه یک <label> را به <input> مربوطه متصل می‌کنیم؟",
+              "optionsFa": [
+                "مقدار ویژگی for در label باید برابر با id در input باشد",
+                "هر دو باید ویژگی class یکسان داشته باشند",
+                "باید تگ <label> را بعد از دکمه submit گذاشت",
+                "نیازی به اتصال نیست"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "تطابق for و id باعث اتصال معنایی و کلیک‌پذیر شدن برچسب می‌شود.",
+              "hintFa": "به جفت for=\"user-email\" و id=\"user-email\" در نمونه کد نگاه کنید."
+            },
+            {
+              "id": "html_5_q2",
+              "questionFa": "ویژگی required روی یک فیلد <input> چه کاری انجام می‌دهد؟",
+              "optionsFa": [
+                "مقدار فیلد را مخفی می‌کند",
+                "قبل از ارسال فرم، خالی نبودن فیلد را بررسی و اجباری می‌کند",
+                "فیلد را غیرقابل ویرایش می‌کند",
+                "فقط اعداد را می‌پذیرد"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "ویژگی required اعتبارسنجی بومی مرورگر را فعال می‌کند تا فرم بدون پر شدن آن ارسال نشود.",
+              "hintFa": "کلمه required به معنی «الزامی» است."
+            },
+            {
+              "id": "html_5_q3",
+              "questionFa": "چرا بهتر است برای فیلد ایمیل از type=\"email\" به جای type=\"text\" استفاده کنیم؟",
+              "optionsFa": [
+                "مرورگر فرمت ایمیل را بررسی می‌کند و در موبایل کیبورد مناسب ایمیل (@) باز می‌شود",
+                "ایمیل را به صورت خودکار ارسال می‌کند",
+                "فونت فیلد را تغییر می‌دهد",
+                "فیلد را به پسورد تبدیل می‌کند"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "انتخاب type صحیح هم اعتبارسنجی پایه می‌دهد و هم تجربه کاربری موبایل را بسیار بهتر می‌کند.",
+              "hintFa": "به تجربه تایپ روی گوشی هوشمند فکر کنید."
+            },
+            {
+              "id": "html_5_q4",
+              "questionFa": "تفاوت placeholder با value در <input> چیست؟",
+              "optionsFa": [
+                "placeholder متن راهنمای کم‌رنگ است که با تایپ ناپدید می‌شود، اما value مقدار واقعی فیلد است",
+                "value فقط در فرم‌های ثبت‌نام کار می‌کند",
+                "placeholder هنگام ارسال فرم به سرور فرستاده می‌شود",
+                "تفاوتی ندارند"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "متن placeholder صرفاً راهنمای بصری است و همراه فرم ارسال نمی‌شود.",
+              "hintFa": "وقتی تایپ را شروع می‌کنید، کدام متن محو می‌شود؟"
+            },
+            {
+              "id": "html_5_q5",
+              "questionFa": "برای دکمه‌ای که فرم را ارسال می‌کند کدام نوع استاندارد است؟",
+              "optionsFa": [
+                "<button type=\"reset\">",
+                "<button type=\"submit\">",
+                "<button type=\"send\">",
+                "<a type=\"submit\">"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "مقدار type=\"submit\" رویداد ارسال فرم (Form Submit) را اجرا می‌کند.",
+              "hintFa": "در HTML کلمه Submit برای ارسال فرم به کار می‌رود."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "css_plains",
+      "orderIndex": 2,
+      "titleFa": "دشت CSS",
+      "titleEn": "CSS Plains",
+      "subtitleFa": "طراحی، رنگ و چیدمان",
+      "descriptionFa": "زیباسازی صفحات وب با Selectorها، Box Model، Flexbox و Grid.",
+      "accentHex": "#2563EB",
+      "mapNodeKey": "plains_css",
+      "isPremium": false,
+      "requiredSku": null,
+      "levels": [
+        {
+          "id": "css_lvl_1",
+          "regionId": "css_plains",
+          "orderIndex": 1,
+          "titleFa": "آشنایی با Selector و Box Model",
+          "titleEn": "Selectors & Box Model",
+          "xpReward": 60,
+          "estimatedMinutes": 4,
+          "lesson": {
+            "titleFa": "جعبه جادویی CSS",
+            "titleEn": "The CSS Box Model",
+            "summaryFa": "در CSS هر المان یک مستطیل شامل Content، Padding، Border و Margin است.",
+            "bodyFa": "فاصله داخلی بین متن و کادر را padding و فاصله بیرونی بین یک کارت و المان‌های کناری را margin کنترل می‌کند. با box-sizing: border-box مطمئن می‌شوید که padding به عرض کلی کارت اضافه نشود.",
+            "keyTakeawayFa": "Padding فاصله داخل مرز است و Margin فاصله بیرون مرز.",
+            "codeLanguage": "css",
+            "codeSnippet": ".code-card {\n  box-sizing: border-box;\n  padding: 16px 24px;\n  margin-bottom: 16px;\n  border: 1px solid #334155;\n  border-radius: 12px;\n}"
+          },
+          "questions": [
+            {
+              "id": "css_1_q1",
+              "questionFa": "برای ایجاد فاصله بین محتوای متن و خط حاشیه (border) از چه ویژگی استفاده می‌کنیم؟",
+              "optionsFa": [
+                "margin",
+                "padding",
+                "gap",
+                "outline"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "فاصله داخلی المان با padding تنظیم می‌شود.",
+              "hintFa": "داخلی = Padding."
+            },
+            {
+              "id": "css_1_q2",
+              "questionFa": "ویژگی box-sizing: border-box چه مشکلی را حل می‌کند؟",
+              "optionsFa": [
+                "باعث می‌شود padding و border عرض کلی المان را بزرگ‌تر نکنند",
+                "رنگ پس‌زمینه را شفاف می‌کند",
+                "فونت صفحه را تغییر می‌دهد",
+                "حاشیه‌ها را گرد می‌کند"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "در حالت border-box عرض width شامل content، padding و border می‌شود.",
+              "hintFa": "به محاسبه width کلی جعبه فکر کنید."
+            },
+            {
+              "id": "css_1_q3",
+              "questionFa": "در کد بالا نشانه نقطه (.) قبل از code-card به چه معناست؟",
+              "optionsFa": [
+                "انتخاب بر اساس id",
+                "انتخاب بر اساس class",
+                "انتخاب تمام تگ‌ها",
+                "کامنت CSS"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "نقطه (.) در CSS نشان‌دهنده Class Selector و علامت # نشان‌دهنده ID Selector است.",
+              "hintFa": "بین class و id یکی از آن‌ها با نقطه انتخاب می‌شود."
+            },
+            {
+              "id": "css_1_q4",
+              "questionFa": "کدام ویژگی گوشه‌های یک کارت را گرد می‌کند؟",
+              "optionsFa": [
+                "corner-shape",
+                "border-radius",
+                "box-round",
+                "edge-curve"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "ویژگی border-radius میزان انحنای گوشه‌های کادر را مشخص می‌کند.",
+              "hintFa": "ترکیب border و radius."
+            },
+            {
+              "id": "css_1_q5",
+              "questionFa": "برای فاصله انداختن بین دو کارتِ هم‌جوار از بیرون، کدام ویژگی کاربرد دارد؟",
+              "optionsFa": [
+                "margin",
+                "padding",
+                "letter-spacing",
+                "z-index"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "ویژگی margin فضای بیرونی اطراف المان را کنترل می‌کند.",
+              "hintFa": "بیرونی = Margin."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "js_mountains",
+      "orderIndex": 3,
+      "titleFa": "کوه‌های JavaScript",
+      "titleEn": "JavaScript Mountains",
+      "subtitleFa": "منطق و تعامل در وب",
+      "descriptionFa": "متغیرها، توابع، آرایه‌ها و کار با DOM برای زنده کردن صفحات وب.",
+      "accentHex": "#D97706",
+      "mapNodeKey": "mountains_js",
+      "isPremium": false,
+      "requiredSku": null,
+      "levels": []
+    },
+    {
+      "id": "react_forest",
+      "orderIndex": 4,
+      "titleFa": "جنگل React",
+      "titleEn": "React Forest",
+      "subtitleFa": "رابط کاربری کامپوننت‌محور",
+      "descriptionFa": "ساخت اپلیکیشن‌های مدرن با JSX، Props، State و Hookهای کاربردی.",
+      "accentHex": "#0891B2",
+      "mapNodeKey": "forest_react",
+      "isPremium": true,
+      "requiredSku": "premium_regions_pack",
+      "levels": []
+    },
+    {
+      "id": "kotlin_valley",
+      "orderIndex": 5,
+      "titleFa": "دره Kotlin و Android",
+      "titleEn": "Kotlin & Android Valley",
+      "subtitleFa": "ساخت اپ اندروید بومی",
+      "descriptionFa": "زبان Kotlin، Null Safety، Jetpack Compose و معماری MVVM در اندروید.",
+      "accentHex": "#7C3AED",
+      "mapNodeKey": "valley_kotlin",
+      "isPremium": true,
+      "requiredSku": "premium_regions_pack",
+      "levels": [
+        {
+          "id": "kotlin_lvl_1",
+          "regionId": "kotlin_valley",
+          "orderIndex": 1,
+          "titleFa": "متغیرها و Null Safety در Kotlin",
+          "titleEn": "Variables & Null Safety in Kotlin",
+          "xpReward": 80,
+          "estimatedMinutes": 4,
+          "lesson": {
+            "titleFa": "val در برابر var و امنیت در برابر Null",
+            "titleEn": "Immutability & Null Safety",
+            "summaryFa": "در Kotlin برای مقادیر ثابت از val و برای مقادیر متغیر از var استفاده می‌کنیم و علامت ? اجازه null بودن را کنترل می‌کند.",
+            "bodyFa": "یکی از قدرتمندترین ویژگی‌های Kotlin حذف خطای معروف NullPointerException در زمان کامپایل است. نوع String به هیچ وجه نمی‌تواند null بگیرد، مگر اینکه به صراحت String? بنویسید. همچنین همیشه ترجیح با val است تا کد امن‌تر و پیش‌بینی‌پذیرتر باشد.",
+            "keyTakeawayFa": "اول از val استفاده کنید؛ فقط وقتی مقدار تغییر می‌کند سراغ var بروید.",
+            "codeLanguage": "kotlin",
+            "codeSnippet": "val appName: String = \"Code Land\"\nvar userXp: Int = 120\nval instagramHandle: String? = \"@codeland_ir\"\n\nval handleLength = instagramHandle?.length ?: 0"
+          },
+          "questions": [
+            {
+              "id": "kt_1_q1",
+              "questionFa": "تفاوت val و var در زبان Kotlin چیست؟",
+              "optionsFa": [
+                "val فقط یک بار مقداردهی می‌شود (Read-only) ولی var قابل تغییر است",
+                "val فقط برای اعداد است",
+                "var سریع‌تر از val اجرا می‌شود",
+                "تفاوتی ندارند"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "کلمه val مخفف Value (ثابت) و var مخفف Variable (متغیر) است.",
+              "hintFa": "val شبیه final در جاوا یا const در زبان‌های دیگر است."
+            },
+            {
+              "id": "kt_1_q2",
+              "questionFa": "علامت سوال در نوع String? به چه معناست؟",
+              "optionsFa": [
+                "متغیر حتماً باید خالی باشد",
+                "متغیر می‌تواند هم مقدار متنی و هم مقدار null بپذیرد",
+                "رشته به صورت خودکار ترجمه می‌شود",
+                "نوع متغیر نامشخص است"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "در Kotlin انواع عادی Non-nullable هستند و با ? به Nullable تبدیل می‌شوند.",
+              "hintFa": "علامت سوال یعنی «ممکن است مقدار داشته باشد یا null باشد»."
+            },
+            {
+              "id": "kt_1_q3",
+              "questionFa": "اپراتور ?: در خط آخر کد بالا چه نام دارد و چه کاری می‌کند؟",
+              "optionsFa": [
+                "Elvis Operator — اگر سمت چپ null بود، مقدار پیش‌فرض سمت راست (0) را برمی‌گرداند",
+                "تقسیم صحیح انجام می‌دهد",
+                "شرط حلقه می‌سازد",
+                "کد را کامنت می‌کند"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "Elvis Operator (?:) برای تعیین مقدار پیش‌فرض در زمان null بودن استفاده می‌شود.",
+              "hintFa": "به شکل صورتک ?: اگر سر را کج کنید شبیه موهای الویس پریسلی است!"
+            },
+            {
+              "id": "kt_1_q4",
+              "questionFa": "کدام تعریف در Kotlin باعث خطای کامپایل می‌شود؟",
+              "optionsFa": [
+                "val name: String? = null",
+                "val name: String = null",
+                "var score = 10",
+                "val pi = 3.14"
+              ],
+              "correctIndex": 1,
+              "explanationFa": "نوع String بدون علامت سوال نمی‌تواند مقدار null بپذیرد.",
+              "hintFa": "به نبود علامت ? در یکی از گزینه‌ها دقت کنید."
+            },
+            {
+              "id": "kt_1_q5",
+              "questionFa": "چرا در کدنویسی Kotlin و Jetpack Compose استفاده از val به var ترجیح داده می‌شود؟",
+              "optionsFa": [
+                "چون تغییرناپذیری (Immutability) باگ‌های همزمانی و State را کاهش می‌دهد",
+                "چون var در اندروید کار نمی‌کند",
+                "چون val حافظه RAM را دو برابر می‌کند",
+                "فقط به دلیل زیبایی کد"
+              ],
+              "correctIndex": 0,
+              "explanationFa": "داده‌های تغییرناپذیر در معماری MVVM و Compose باعث رندر قابل پیش‌بینی می‌شوند.",
+              "hintFa": "تغییرناپذیری = امنیت بیشتر State."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "git_harbor",
+      "orderIndex": 6,
+      "titleFa": "بندر Git و ابزارها",
+      "titleEn": "Git & Tools Harbor",
+      "subtitleFa": "کنترل نسخه و کار تیمی",
+      "descriptionFa": "مدیریت کد با Git، ساخت Branch، Commit اصولی و انتشار روی GitHub.",
+      "accentHex": "#059669",
+      "mapNodeKey": "harbor_git",
+      "isPremium": false,
+      "requiredSku": null,
+      "levels": []
+    }
+  ],
+  "dailyTips": [
+    {
+      "id": "tip_01",
+      "titleFa": "جادوی alt روی تصاویر",
+      "tipFa": "همیشه برای تگ <img> ویژگی alt بنویسید؛ اگر اینترنت کاربر ضعیف باشد و عکس لود نشود، متن جایگزین شما تصویر را نجات می‌دهد و سئوی سایت هم بهتر می‌شود.",
+      "codeLanguage": "html",
+      "codeSnippet": "<img src=\"mascot.png\" alt=\"ربات کاشف سرزمین کد\" />",
+      "shareCaptionFa": "نکته روز برنامه‌نویسی در سرزمین کد: با یک alt ساده هم دسترس‌پذیری و هم SEO رو بهتر کن!"
+    },
+    {
+      "id": "tip_02",
+      "titleFa": "استفاده از val قبل از var در Kotlin",
+      "tipFa": "در Kotlin همیشه متغیرها را با val تعریف کنید و فقط زمانی که واقعاً نیاز به تغییر مقدار دارید آن را به var تغییر دهید. این عادت ساده جلوی ده‌ها باگ مخفی را می‌گیرد.",
+      "codeLanguage": "kotlin",
+      "codeSnippet": "val maxQuestions = 5\nvar currentScore = 0",
+      "shareCaptionFa": "قانون طلایی کاتلین: اول val، فقط در صورت نیاز var!"
+    },
+    {
+      "id": "tip_03",
+      "titleFa": "چرا RTL در وب مهم است؟",
+      "tipFa": "برای صفحات فارسی همیشه روی تگ <html> دو ویژگی lang=\"fa\" و dir=\"rtl\" را بگذارید تا اسکرول‌بار، فرم‌ها و نشانه‌گذاری جملات فارسی دقیق و مرتب رندر شوند.",
+      "codeLanguage": "html",
+      "codeSnippet": "<html lang=\"fa\" dir=\"rtl\">",
+      "shareCaptionFa": "یه ترفند پایه ولی حیاتی برای طراحی وب فارسی!"
+    }
+  ],
+  "dailyChallenges": [
+    {
+      "id": "dc_01",
+      "regionId": "html_island",
+      "xpBonus": 30,
+      "questionFa": "خروجی و رفتار صحیح تگ زیر در فرم HTML چیست؟",
+      "codeLanguage": "html",
+      "codeSnippet": "<label for=\"phone\">شماره موبایل</label>\n<input id=\"phone\" type=\"tel\" required />",
+      "optionsFa": [
+        "با کلیک روی متن «شماره موبایل»، ورودی فعال می‌شود و ارسال فرم بدون پر کردن آن ممکن نیست",
+        "فیلد فقط ایمیل قبول می‌کند",
+        "ورودی به صورت خودکار مخفی می‌شود",
+        "به دلیل نبود name خطای مرورگر می‌دهد"
+      ],
+      "correctIndex": 0,
+      "explanationFa": "تطابق for و id برچسب را به ورودی وصل می‌کند و required فیلد را اجباری می‌سازد."
+    },
+    {
+      "id": "dc_02",
+      "regionId": "kotlin_valley",
+      "xpBonus": 35,
+      "questionFa": "مقدار نهایی متغیر result در کد Kotlin زیر چیست؟",
+      "codeLanguage": "kotlin",
+      "codeSnippet": "val title: String? = null\nval result = title?.uppercase() ?: \"GUEST\"",
+      "optionsFa": [
+        "null",
+        "\"GUEST\"",
+        "خطای NullPointerException",
+        "\"\""
+      ],
+      "correctIndex": 1,
+      "explanationFa": "چون title برابر null است، عبارت سمت چپ ?: به null ارزیابی شده و مقدار پیش‌فرض \"GUEST\" برمی‌گردد."
+    }
+  ]
+}
