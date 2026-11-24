@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -32,6 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -69,9 +72,374 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 MaterialTheme(colorScheme = colorScheme) {
-                    CodeLandAppScaffold(state = state, vm = vm)
+                    CodeLandRoot(state = state, vm = vm)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CodeLandRoot(
+    state: CodeLandUiState,
+    vm: CodeLandViewModel
+) {
+    when {
+        !state.isSessionInitialized -> AuthenticationLoadingScreen()
+
+        !state.hasValidSession || state.accountEmail.isNullOrBlank() ->
+            CodeLandAuthenticationScreen(state, vm)
+
+        else -> CodeLandAppScaffold(state, vm)
+    }
+}
+
+@Composable
+private fun AuthenticationLoadingScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            CircularProgressIndicator()
+            Text("در حال بررسی حساب کاربری...")
+        }
+    }
+}
+
+@Composable
+private fun CodeLandAuthenticationScreen(
+    state: CodeLandUiState,
+    vm: CodeLandViewModel
+) {
+    val canLinkGuest = state.hasValidSession &&
+        state.accountEmail.isNullOrBlank() &&
+        !state.requiresSignIn
+
+    var isRegistering by remember(
+        state.hasValidSession,
+        state.requiresSignIn
+    ) {
+        mutableStateOf(canLinkGuest && !state.requiresSignIn)
+    }
+
+    var displayName by remember { mutableStateOf(state.displayName) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Spacer(Modifier.height(16.dp))
+
+            Text(
+                "CODELAND",
+                fontSize = 30.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                "به دنیای یادگیری برنامه‌نویسی خوش آمدی",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        if (state.requiresSignIn) {
+                            "ورود به حساب کاربری"
+                        } else if (isRegistering) {
+                            "ساخت حساب کاربری"
+                        } else {
+                            "خوش آمدی!"
+                        },
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 21.sp
+                    )
+
+                    if (!state.requiresSignIn) {
+                        OutlinedButton(
+                            onClick = {},
+                            enabled = false,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.AccountCircle,
+                                contentDescription = null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text("ادامه با Google")
+                        }
+
+                        Text(
+                            "ورود با Google پس از تکمیل تنظیمات OAuth فعال می‌شود.",
+                            fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Divider(modifier = Modifier.weight(1f))
+                            Text("یا با ایمیل ادامه بده", fontSize = 12.sp)
+                            Divider(modifier = Modifier.weight(1f))
+                        }
+                    }
+
+                    if (!state.requiresSignIn && !canLinkGuest) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = !isRegistering,
+                                onClick = {
+                                    isRegistering = false
+                                    localError = null
+                                    vm.clearAccountMessage()
+                                },
+                                label = { Text("ورود") },
+                                modifier = Modifier.weight(1f)
+                            )
+
+                            FilterChip(
+                                selected = isRegistering,
+                                onClick = {
+                                    isRegistering = true
+                                    localError = null
+                                    vm.clearAccountMessage()
+                                },
+                                label = { Text("ثبت‌نام") },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    if (canLinkGuest && isRegistering) {
+                        Text(
+                            "حساب مهمان فعلی به حساب شخصی تبدیل می‌شود و " +
+                                "پیشرفت آن حفظ خواهد شد.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (state.requiresSignIn) {
+                        Text(
+                            "برای ادامه، با حساب شخصی قبلی خود وارد شو.",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (isRegistering && !canLinkGuest) {
+                        OutlinedTextField(
+                            value = displayName,
+                            onValueChange = {
+                                displayName = it
+                                localError = null
+                                vm.clearAccountMessage()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("نام نمایشی") },
+                            singleLine = true
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = {
+                            email = it
+                            localError = null
+                            vm.clearAccountMessage()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("آدرس ایمیل") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email
+                        )
+                    )
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            localError = null
+                            vm.clearAccountMessage()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = {
+                            Text(
+                                if (isRegistering) {
+                                    "رمز عبور (حداقل ۶ کاراکتر)"
+                                } else {
+                                    "رمز عبور"
+                                }
+                            )
+                        },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password
+                        )
+                    )
+
+                    if (isRegistering) {
+                        OutlinedTextField(
+                            value = confirmPassword,
+                            onValueChange = {
+                                confirmPassword = it
+                                localError = null
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("تکرار رمز عبور") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Password
+                            )
+                        )
+                    }
+
+                    localError?.let {
+                        Text(
+                            it,
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    state.accountMessage?.let {
+                        Text(
+                            it,
+                            color = if (state.accountMessageIsError) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            },
+                            fontSize = 12.sp
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            localError = when {
+                                email.isBlank() ->
+                                    "آدرس ایمیل را وارد کن"
+
+                                password.isBlank() ->
+                                    "رمز عبور را وارد کن"
+
+                                isRegistering && password.length < 6 ->
+                                    "رمز عبور باید حداقل ۶ کاراکتر باشد"
+
+                                isRegistering && password != confirmPassword ->
+                                    "تکرار رمز عبور مطابقت ندارد"
+
+                                isRegistering && !canLinkGuest && displayName.isBlank() ->
+                                    "نام نمایشی را وارد کن"
+
+                                else -> null
+                            }
+
+                            if (localError == null) {
+                                if (!isRegistering) {
+                                    vm.login(email, password)
+                                } else if (canLinkGuest) {
+                                    vm.linkGuestAccount(email, password)
+                                } else {
+                                    vm.registerAccount(
+                                        displayName,
+                                        email,
+                                        password
+                                    )
+                                }
+                            }
+                        },
+                        enabled = !state.isAccountActionInProgress,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        if (state.isAccountActionInProgress) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Text(
+                                when {
+                                    !isRegistering -> "ورود به CodeLand"
+                                    canLinkGuest -> "ساخت حساب و حفظ پیشرفت"
+                                    else -> "ایجاد حساب کاربری"
+                                }
+                            )
+                        }
+                    }
+
+                    if (!state.requiresSignIn && canLinkGuest) {
+                        TextButton(
+                            onClick = {
+                                isRegistering = !isRegistering
+                                localError = null
+                                vm.clearAccountMessage()
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (isRegistering) {
+                                    "قبلاً حساب داری؟ ورود"
+                                } else {
+                                    "حساب نداری؟ ثبت‌نام کن"
+                                }
+                            )
+                        }
+                    }
+
+                    Text(
+                        state.backendStatus,
+                        fontSize = 10.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
         }
     }
 }
@@ -578,6 +946,12 @@ fun ProfileScreen(state: CodeLandUiState, vm: CodeLandViewModel) {
                 leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) }
             )
             FilterChip(
+                selected = selectedSection == "account",
+                onClick = { selectedSection = "account" },
+                label = { Text("حساب کاربری", fontSize = 12.sp) },
+                leadingIcon = { Icon(Icons.Default.AccountCircle, contentDescription = null) }
+            )
+            FilterChip(
                 selected = selectedSection == "settings",
                 onClick = { selectedSection = "settings" },
                 label = { Text("تنظیمات", fontSize = 12.sp) },
@@ -599,6 +973,7 @@ fun ProfileScreen(state: CodeLandUiState, vm: CodeLandViewModel) {
 
         when (selectedSection) {
             "profile" -> UserProfileSection(state)
+            "account" -> ProfileAccountSection(state, vm)
             "settings" -> ProfileSettingsSection(state, vm)
             "store" -> ProfileStoreSection(state, vm)
             "about" -> ProfileAboutSection(state)
@@ -699,6 +1074,430 @@ private fun UserProfileSection(state: CodeLandUiState) {
                     fontSize = 12.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileAccountSection(
+    state: CodeLandUiState,
+    vm: CodeLandViewModel
+) {
+    val isPersonalAccount = !state.accountEmail.isNullOrBlank()
+    val canLinkGuest = state.hasValidSession &&
+        !isPersonalAccount &&
+        !state.requiresSignIn
+
+    var showLogin by remember { mutableStateOf(!canLinkGuest) }
+    var showRegistration by remember { mutableStateOf(false) }
+    var displayName by remember { mutableStateOf(state.displayName) }
+    var email by remember { mutableStateOf(state.accountEmail.orEmpty()) }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(canLinkGuest, state.requiresSignIn) {
+        if (state.requiresSignIn) {
+            showLogin = true
+        } else if (canLinkGuest) {
+            showLogin = false
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Card(shape = RoundedCornerShape(18.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "وضعیت حساب کاربری",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 16.sp
+                )
+
+                val accountStatus = when {
+                    isPersonalAccount -> "حساب شخصی متصل است"
+                    state.requiresSignIn -> "برای ادامه باید وارد حساب شوی"
+                    state.hasValidSession -> "در حال استفاده از حساب مهمان"
+                    else -> "نشست آنلاین هنوز برقرار نشده است"
+                }
+
+                Text(
+                    accountStatus,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+
+                if (isPersonalAccount) {
+                    Text(
+                        state.accountEmail.orEmpty(),
+                        fontSize = 13.sp
+                    )
+                }
+
+                Text(
+                    state.backendStatus,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        state.accountMessage?.let { message ->
+            Card(shape = RoundedCornerShape(14.dp)) {
+                Text(
+                    text = message,
+                    modifier = Modifier.padding(14.dp),
+                    color = if (state.accountMessageIsError) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    fontSize = 13.sp
+                )
+            }
+        }
+
+        if (isPersonalAccount) {
+            Text(
+                "حساب شخصی تو به این دستگاه متصل است.",
+                fontSize = 13.sp
+            )
+
+            Button(
+                onClick = { vm.logout() },
+                enabled = !state.isAccountActionInProgress,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (state.isAccountActionInProgress) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Icon(Icons.Default.Logout, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("خروج از حساب")
+                }
+            }
+        } else if (canLinkGuest && !showLogin) {
+            Text(
+                "با ساخت حساب، همین حساب مهمان به حساب شخصی تبدیل می‌شود. " +
+                    "شناسه کاربر و پیشرفت ثبت‌شده آن در سرور حفظ خواهد شد.",
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            OutlinedTextField(
+                value = email,
+                onValueChange = {
+                    email = it
+                    localError = null
+                    vm.clearAccountMessage()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("ایمیل") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Email
+                )
+            )
+
+            OutlinedTextField(
+                value = password,
+                onValueChange = {
+                    password = it
+                    localError = null
+                    vm.clearAccountMessage()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("رمز عبور (حداقل ۶ کاراکتر)") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password
+                )
+            )
+
+            OutlinedTextField(
+                value = confirmPassword,
+                onValueChange = {
+                    confirmPassword = it
+                    localError = null
+                },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("تکرار رمز عبور") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password
+                )
+            )
+
+            localError?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+            }
+
+            Button(
+                onClick = {
+                    when {
+                        password.length < 6 ->
+                            localError = "رمز عبور باید حداقل ۶ کاراکتر باشد"
+                        password != confirmPassword ->
+                            localError = "تکرار رمز عبور مطابقت ندارد"
+                        email.isBlank() ->
+                            localError = "ایمیل را وارد کن"
+                        else -> {
+                            localError = null
+                            vm.linkGuestAccount(email, password)
+                        }
+                    }
+                },
+                enabled = !state.isAccountActionInProgress,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (state.isAccountActionInProgress) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("ساخت حساب و حفظ پیشرفت")
+                }
+            }
+
+            TextButton(
+                onClick = {
+                    showLogin = true
+                    localError = null
+                    vm.clearAccountMessage()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("قبلاً حساب ساخته‌ام؛ ورود")
+            }
+        } else {
+            if (state.requiresSignIn) {
+                Text(
+                    "این دستگاه قبلاً به یک حساب شخصی متصل شده است. " +
+                        "برای ادامه، با ایمیل و رمز عبور همان حساب وارد شو.",
+                    fontSize = 13.sp
+                )
+            } else if (!state.hasValidSession) {
+                Text(
+                    "برای استفاده از حساب شخصی، وارد شو یا حساب جدید بساز. " +
+                        "پیشرفت محلی این دستگاه هنگام ثبت‌نام حفظ می‌شود.",
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (showRegistration && !state.requiresSignIn && !canLinkGuest) {
+                OutlinedTextField(
+                    value = displayName,
+                    onValueChange = {
+                        displayName = it
+                        localError = null
+                        vm.clearAccountMessage()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("نام نمایشی") },
+                    singleLine = true
+                )
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        localError = null
+                        vm.clearAccountMessage()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("ایمیل") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email
+                    )
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        localError = null
+                        vm.clearAccountMessage()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("رمز عبور (حداقل ۶ کاراکتر)") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    )
+                )
+
+                OutlinedTextField(
+                    value = confirmPassword,
+                    onValueChange = {
+                        confirmPassword = it
+                        localError = null
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("تکرار رمز عبور") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    )
+                )
+
+                localError?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        when {
+                            displayName.isBlank() ->
+                                localError = "نام نمایشی را وارد کن"
+                            email.isBlank() ->
+                                localError = "ایمیل را وارد کن"
+                            password.length < 6 ->
+                                localError = "رمز عبور باید حداقل ۶ کاراکتر باشد"
+                            password != confirmPassword ->
+                                localError = "تکرار رمز عبور مطابقت ندارد"
+                            else -> {
+                                localError = null
+                                vm.registerAccount(displayName, email, password)
+                            }
+                        }
+                    },
+                    enabled = !state.isAccountActionInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (state.isAccountActionInProgress) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("ثبت‌نام و ساخت حساب")
+                    }
+                }
+
+                TextButton(
+                    onClick = {
+                        showRegistration = false
+                        password = ""
+                        confirmPassword = ""
+                        localError = null
+                        vm.clearAccountMessage()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("قبلاً حساب ساخته‌ام؛ ورود")
+                }
+            } else {
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = {
+                        email = it
+                        localError = null
+                        vm.clearAccountMessage()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("ایمیل") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email
+                    )
+                )
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        localError = null
+                        vm.clearAccountMessage()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("رمز عبور") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password
+                    )
+                )
+
+                localError?.let {
+                    Text(
+                        it,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp
+                    )
+                }
+
+                Button(
+                    onClick = {
+                        if (email.isBlank() || password.isBlank()) {
+                            localError = "ایمیل و رمز عبور را وارد کن"
+                        } else {
+                            localError = null
+                            vm.login(email, password)
+                        }
+                    },
+                    enabled = !state.isAccountActionInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (state.isAccountActionInProgress) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("ورود به حساب کاربری")
+                    }
+                }
+
+                if (canLinkGuest) {
+                    TextButton(
+                        onClick = {
+                            showLogin = false
+                            showRegistration = false
+                            password = ""
+                            confirmPassword = ""
+                            localError = null
+                            vm.clearAccountMessage()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("ساخت حساب با حفظ حساب مهمان")
+                    }
+                } else if (!state.requiresSignIn) {
+                    TextButton(
+                        onClick = {
+                            showRegistration = true
+                            localError = null
+                            vm.clearAccountMessage()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("حساب نداری؟ ثبت‌نام کن")
+                    }
+                }
             }
         }
     }
