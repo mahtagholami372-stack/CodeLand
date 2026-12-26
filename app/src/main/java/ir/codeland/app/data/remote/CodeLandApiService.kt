@@ -24,11 +24,12 @@ interface CodeLandApiService {
     ): UserSessionResponseDto
 
     @Headers("X-CodeLand-Auth: required")
-    @POST("api/v1/auth/link-guest")
-    suspend fun linkGuest(
-        @Body request: LinkGuestRequestDto
-    ): AuthResponseDto
+    @POST("api/v1/users/session/recovery/bind")
+    suspend fun bindGuestRecovery(
+        @Body request: BindGuestRecoveryRequestDto = BindGuestRecoveryRequestDto()
+    ): BindGuestRecoveryResponseDto
 
+    @Headers("X-CodeLand-Auth: required")
     @POST("api/v1/auth/register")
     suspend fun register(
         @Body request: RegisterRequestDto
@@ -37,6 +38,17 @@ interface CodeLandApiService {
     @POST("api/v1/auth/login")
     suspend fun login(
         @Body request: LoginRequestDto
+    ): AuthResponseDto
+
+    @Headers("X-CodeLand-Auth: required")
+    @POST("api/v1/auth/google/link")
+    suspend fun linkGoogleAccount(
+        @Body request: GoogleAuthRequestDto
+    ): AuthResponseDto
+
+    @POST("api/v1/auth/google/login")
+    suspend fun loginWithGoogle(
+        @Body request: GoogleAuthRequestDto
     ): AuthResponseDto
 
     @Headers("X-CodeLand-Auth: required")
@@ -51,11 +63,13 @@ interface CodeLandApiService {
     @POST("api/v1/auth/logout")
     suspend fun logout(): LogoutResponseDto
 
+    @Headers("X-CodeLand-Auth: required")
     @POST("api/v1/progress/complete-level")
     suspend fun submitLevelCompletion(
         @Body request: CompleteLevelRequestDto
     ): CompleteLevelResponseDto
 
+    @Headers("X-CodeLand-Auth: required")
     @POST("api/v1/iap/verify")
     suspend fun verifyPurchase(
         @Body request: VerifyIapRequestDto
@@ -65,7 +79,9 @@ interface CodeLandApiService {
 @Serializable
 data class SessionRequestDto(
     val deviceId: String,
-    val displayName: String? = null
+    val displayName: String? = null,
+    val recoveryToken: String? = null,
+    val bindRecovery: Boolean? = null
 )
 
 @Serializable
@@ -74,13 +90,24 @@ data class UserSessionResponseDto(
     val token: String? = null,
     val tokenType: String? = null,
     val expiresAt: String? = null,
-    val created: Boolean? = null
+    val created: Boolean? = null,
+    val recoveryToken: String? = null,
+    val recoveryBound: Boolean = false,
+    val recoveryMode: String = "compatible"
 )
 
 @Serializable
-data class LinkGuestRequestDto(
-    val email: String,
-    val password: String
+data class BindGuestRecoveryRequestDto(
+    val rotate: Boolean = false
+)
+
+@Serializable
+data class BindGuestRecoveryResponseDto(
+    val ok: Boolean,
+    val recoveryBound: Boolean = true,
+    val recoveryMode: String = "strict",
+    val recoveryToken: String? = null,
+    val user: UserProfileDto
 )
 
 @Serializable
@@ -88,13 +115,19 @@ data class RegisterRequestDto(
     val email: String,
     val password: String,
     val displayName: String,
-    val deviceId: String
+    val deviceId: String,
+    val recoveryToken: String? = null
 )
 
 @Serializable
 data class LoginRequestDto(
     val email: String,
     val password: String
+)
+
+@Serializable
+data class GoogleAuthRequestDto(
+    val idToken: String
 )
 
 @Serializable
@@ -124,6 +157,21 @@ data class LogoutResponseDto(
 )
 
 @Serializable
+data class UserEntitlementsDto(
+    val adFree: Boolean = false,
+    val premiumRegionsUnlocked: Boolean = false,
+    val isPro: Boolean = false,
+    val proExpiresAt: String? = null,
+    val unlimitedHearts: Boolean = false
+)
+
+@Serializable
+data class UserLearningStateDto(
+    val hearts: Int = 5,
+    val maxHearts: Int = 5
+)
+
+@Serializable
 data class UserProfileDto(
     val userId: String,
     val displayName: String,
@@ -132,7 +180,9 @@ data class UserProfileDto(
     val completedLevelIds: List<String>,
     val unlockedRegionIds: List<String>,
     val unlockedBadgeIds: List<String>,
-    val email: String? = null
+    val email: String? = null,
+    val entitlements: UserEntitlementsDto = UserEntitlementsDto(),
+    val learningState: UserLearningStateDto = UserLearningStateDto()
 )
 
 @Serializable

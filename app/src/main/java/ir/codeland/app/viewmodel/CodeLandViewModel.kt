@@ -1,5 +1,7 @@
 package ir.codeland.app.viewmodel
 
+import ir.codeland.app.data.remote.BindGuestRecoveryRequestDto
+
 import android.app.Activity
 import android.app.Application
 import android.media.AudioManager
@@ -8,16 +10,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.codeland.app.billing.BillingManager
 import ir.codeland.app.data.UserProgressRepository
+import ir.codeland.app.data.ReviewItem
 import ir.codeland.app.data.remote.CodeLandApiClient
 import ir.codeland.app.data.remote.CompleteLevelRequestDto
-import ir.codeland.app.data.remote.LinkGuestRequestDto
 import ir.codeland.app.data.remote.LoginRequestDto
+import ir.codeland.app.data.remote.GoogleAuthRequestDto
 import ir.codeland.app.data.remote.RegisterRequestDto
 import ir.codeland.app.data.remote.RemoteSessionStore
 import ir.codeland.app.data.remote.SessionRequestDto
 import ir.codeland.app.data.remote.UserProfileDto
 import retrofit2.HttpException
 import java.io.IOException
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import ir.codeland.app.data.repository.HybridCurriculumRepository
 import ir.codeland.app.model.CurriculumRoot
 import ir.codeland.app.model.DailyChallenge
@@ -30,6 +37,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
  data class LevelCompletionOutcome(
     val passed: Boolean,
@@ -49,12 +58,19 @@ data class CodeLandUiState(
     val displayName: String = "",
     val streakDays: Int = 0,
     val isPremiumUnlocked: Boolean = false,
+    val isAdFree: Boolean = false,
+    val isPro: Boolean = false,
+    val proExpiresAt: String? = null,
+    val unlimitedHearts: Boolean = false,
+    val hearts: Int = 5,
+    val maxHearts: Int = 5,
     val premiumPriceLabel: String? = null,
     val billingStatusMessage: String? = null,
     val soundEnabled: Boolean = true,
     val isDarkTheme: Boolean = true,
     val completedLevelIds: Set<String> = emptySet(),
     val solvedChallengeIds: Set<String> = emptySet(),
+    val reviewItems: List<ReviewItem> = emptyList(),
     val selectedTab: Int = 0,
     val accountEmail: String? = null,
     val hasValidSession: Boolean = false,
@@ -71,6 +87,8 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
 
     private val progressRepo = UserProgressRepository(application)
     private val sessionStore = RemoteSessionStore(application)
+    private val tokenRefreshMutex = Mutex()
+    private val tokenRefreshWindowMs = 7L * 24 * 60 * 60 * 1000
     private val api = CodeLandApiClient.createService {
         sessionStore.getToken()
     }
@@ -146,6 +164,98 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+
+    private fun parseTokenExpiryMillis(value: String): Long? {
+        val formatter = SimpleDateFormat(
+            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+            Locale.US
+        ).apply {
+            isLenient = false
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+
+        val position = ParsePosition(0)
+        val parsed = formatter.parse(value, position) ?: return null
+        return parsed.time.takeIf { position.index == value.length }
+    }
+
+    private suspend fun refreshTokenIfNeeded(): Boolean =
+        tokenRefreshMutex.withLock {
+            if (sessionStore.getToken().isNullOrBlank()) {
+                return@withLock false
+            }
+
+            val expiryText = sessionStore.getTokenExpiresAt()
+                ?: return@withLock false
+            val expiryMillis = parseTokenExpiryMillis(expiryText)
+                ?: return@withLock false
+
+            val remaining = expiryMillis - System.currentTimeMillis()
+            if (remaining > tokenRefreshWindowMs) {
+                return@withLock false
+            }
+
+            val response = api.refreshToken()
+            require(response.token.isNotBlank()) {
+                "Server returned an empty refreshed token."
+            }
+            require(response.expiresAt.isNotBlank()) {
+                "Server returned an empty token expiration."
+            }
+
+            sessionStore.saveToken(response.token, response.expiresAt)
+            true
+        }
+
+    /**
+     * Refresh the session when the app returns to the foreground.
+     * Network/server failures preserve the existing encrypted token.
+     */
+    fun refreshSessionIfNeeded() {
+        if (!_uiState.value.isSessionInitialized) return
+
+        viewModelScope.launch {
+            try {
+                val refreshed = refreshTokenIfNeeded()
+                if (refreshed) {
+                    _uiState.update {
+                        it.copy(
+                            isBackendOnline = true,
+                            backendStatus = "نشست کاربری با موفقیت تمدید شد"
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: HttpException) {
+                if (error.code() == 401) {
+                    sessionStore.clearToken()
+                    initializeRemoteSession()
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isBackendOnline = true,
+                            backendStatus = "تمدید نشست با خطای سرور روبه‌رو شد؛ توکن حفظ شد"
+                        )
+                    }
+                }
+            } catch (_: IOException) {
+                _uiState.update {
+                    it.copy(
+                        isBackendOnline = false,
+                        backendStatus = "اتصال برقرار نیست؛ توکن ذخیره‌شده حفظ شد"
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(
+                        backendStatus = "تمدید نشست ناموفق بود؛ اطلاعات ورود حفظ شد"
+                    )
+                }
+            }
+        }
+    }
+
     private fun initializeRemoteSession() {
         viewModelScope.launch {
             // Restore the last local progress bucket before network access.
@@ -163,6 +273,8 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
             // First, restore an existing authenticated session.
             if (!savedToken.isNullOrBlank()) {
                 try {
+                    // Refresh before verifying the session if it is near expiration.
+                    refreshTokenIfNeeded()
                     val response = api.getCurrentUser()
                     applyRemoteUser(
                         user = response.user,
@@ -202,9 +314,12 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
             // No token exists (or the server rejected it). Try to resume
             // this installation's guest session.
             try {
+                val deviceId = sessionStore.getOrCreateDeviceId()
                 val response = api.createOrResumeSession(
                     SessionRequestDto(
-                        deviceId = sessionStore.getOrCreateDeviceId()
+                        deviceId = deviceId,
+                        recoveryToken = sessionStore.getRecoveryToken(deviceId),
+                        bindRecovery = true
                     )
                 )
 
@@ -212,6 +327,10 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                 if (!token.isNullOrBlank()) {
                     sessionStore.saveToken(token, response.expiresAt)
                 }
+                if (!response.recoveryToken.isNullOrBlank()) {
+                    sessionStore.saveRecoveryToken(deviceId, response.recoveryToken)
+                }
+                sessionStore.markGuestRecoveryBound(deviceId, response.recoveryBound)
 
                 applyRemoteUser(
                     user = response.user,
@@ -265,6 +384,24 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
     ) {
         sessionStore.saveUserId(user.userId)
 
+        if (hasValidToken && user.email.isNullOrBlank()) {
+            val deviceId = sessionStore.getOrCreateDeviceId()
+            val storedRecoveryToken = sessionStore.getRecoveryToken(deviceId)
+            if (!sessionStore.isGuestRecoveryBound(deviceId) || storedRecoveryToken.isNullOrBlank()) {
+                try {
+                    val recovery = api.bindGuestRecovery(
+                        BindGuestRecoveryRequestDto(rotate = storedRecoveryToken.isNullOrBlank())
+                    )
+                    if (!recovery.recoveryToken.isNullOrBlank()) {
+                        sessionStore.saveRecoveryToken(deviceId, recovery.recoveryToken)
+                    }
+                    sessionStore.markGuestRecoveryBound(deviceId, recovery.recoveryBound)
+                } catch (_: Exception) {
+                    // Keep the valid Bearer session. The next authenticated bootstrap retries binding.
+                }
+            }
+        }
+
         progressRepo.activateAccount(
             userId = user.userId,
             importLegacyGuest = importGuestProgress
@@ -283,6 +420,13 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                 streakDays = user.streakDays,
                 xp = user.xp,
                 completedLevelIds = user.completedLevelIds.toSet(),
+                isPremiumUnlocked = user.entitlements.premiumRegionsUnlocked,
+                isAdFree = user.entitlements.adFree,
+                isPro = user.entitlements.isPro,
+                proExpiresAt = user.entitlements.proExpiresAt,
+                unlimitedHearts = user.entitlements.unlimitedHearts,
+                hearts = user.learningState.hearts,
+                maxHearts = user.learningState.maxHearts,
                 accountEmail = user.email,
                 isSessionInitialized = true,
                 hasValidSession = hasValidToken,
@@ -341,7 +485,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                         xp = saved.xp,
                         completedLevelIds = saved.completedLevelIds,
                         solvedChallengeIds = saved.solvedChallengeIds,
-                        isPremiumUnlocked = saved.isPremiumUnlocked,
+                        reviewItems = saved.reviewItems,
                         soundEnabled = saved.soundEnabled,
                         isDarkTheme = saved.isDarkTheme
                     )
@@ -442,10 +586,14 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             try {
-                val response = api.linkGuest(
-                    LinkGuestRequestDto(
+                val deviceId = sessionStore.getOrCreateDeviceId()
+                val response = api.register(
+                    RegisterRequestDto(
                         email = normalizedEmail,
-                        password = password
+                        password = password,
+                        displayName = current.displayName.trim(),
+                        deviceId = deviceId,
+                        recoveryToken = sessionStore.getRecoveryToken(deviceId)
                     )
                 )
 
@@ -531,12 +679,14 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             try {
+                val deviceId = sessionStore.getOrCreateDeviceId()
                 val response = api.register(
                     RegisterRequestDto(
                         email = cleanEmail,
                         password = password,
                         displayName = cleanName,
-                        deviceId = sessionStore.getOrCreateDeviceId()
+                        deviceId = deviceId,
+                        recoveryToken = sessionStore.getRecoveryToken(deviceId)
                     )
                 )
 
@@ -607,6 +757,73 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                     it.copy(
                         isAccountActionInProgress = false,
                         accountMessage = "با موفقیت وارد حساب شدی",
+                        accountMessageIsError = false,
+                        isBackendOnline = true
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                reportAccountError(error)
+            }
+        }
+    }
+
+    /**
+     * Link Google to the active guest account, or sign into an already-linked
+     * Google account. Linking keeps the existing server userId and progress.
+     */
+    fun authenticateWithGoogle(idToken: String) {
+        if (idToken.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    accountMessage = "توکن Google معتبر نیست",
+                    accountMessageIsError = true
+                )
+            }
+            return
+        }
+
+        val current = _uiState.value
+        if (current.isAccountActionInProgress) return
+
+        val linkGuest = current.hasValidSession &&
+            !current.requiresSignIn &&
+            current.accountEmail.isNullOrBlank()
+
+        _uiState.update {
+            it.copy(
+                isAccountActionInProgress = true,
+                accountMessage = null,
+                accountMessageIsError = false
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                val request = GoogleAuthRequestDto(idToken = idToken)
+                val response = if (linkGuest) {
+                    api.linkGoogleAccount(request)
+                } else {
+                    api.loginWithGoogle(request)
+                }
+
+                sessionStore.saveToken(response.token, response.expiresAt)
+
+                applyRemoteUser(
+                    user = response.user,
+                    hasValidToken = true,
+                    importGuestProgress = false
+                )
+
+                _uiState.update {
+                    it.copy(
+                        isAccountActionInProgress = false,
+                        accountMessage = if (linkGuest) {
+                            "حساب Google متصل شد؛ پیشرفت حساب مهمان حفظ شد"
+                        } else {
+                            "با حساب Google وارد شدی"
+                        },
                         accountMessageIsError = false,
                         isBackendOnline = true
                     )
@@ -716,10 +933,15 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
     ) {
         playTone(true)
         viewModelScope.launch {
+            // Save incorrect answers for the account's review schedule.
+            progressRepo.recordIncorrectAnswers(level, answers)
+
             val userId = sessionStore.getUserId()
+            var useOfflineFallback = userId.isNullOrBlank()
+
             if (!userId.isNullOrBlank()) {
-                val remoteResult = runCatching {
-                    api.submitLevelCompletion(
+                try {
+                    val response = api.submitLevelCompletion(
                         CompleteLevelRequestDto(
                             userId = userId,
                             levelId = level.id,
@@ -727,10 +949,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                             usedHint = usedHint
                         )
                     )
-                }
 
-                val response = remoteResult.getOrNull()
-                if (response != null) {
                     if (response.passed) {
                         progressRepo.recordRemoteLevelCompletion(level.id, response.totalXp)
                         _uiState.update {
@@ -756,9 +975,55 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                         )
                     }
                     return@launch
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: HttpException) {
+                    val message = when (error.code()) {
+                        401 -> "نشست معتبر نیست؛ دوباره وارد حساب کاربری شو"
+                        403 -> "اجازه ثبت نتیجه برای این حساب وجود ندارد"
+                        409 -> "درخواست با وضعیت فعلی حساب سازگار نیست"
+                        else -> "سرور درخواست ثبت نتیجه را نپذیرفت (HTTP ${error.code()})"
+                    }
+
+                    _uiState.update { current ->
+                        current.copy(
+                            isBackendOnline = true,
+                            requiresSignIn = error.code() == 401,
+                            hasValidSession = if (error.code() == 401) false else current.hasValidSession,
+                            backendStatus = message
+                        )
+                    }
+
+                    onResult(
+                        LevelCompletionOutcome(
+                            passed = false,
+                            xpEarned = 0,
+                            totalXp = null,
+                            savedOffline = false,
+                            message = message
+                        )
+                    )
+                    return@launch
+                } catch (_: IOException) {
+                    // A genuine connectivity failure may use local offline progress.
+                    useOfflineFallback = true
+                } catch (error: Exception) {
+                    val message = "خطای غیرمنتظره در ثبت نتیجه؛ نتیجه ثبت نشد"
+                    _uiState.update {
+                        it.copy(isBackendOnline = false, backendStatus = message)
+                    }
+                    onResult(
+                        LevelCompletionOutcome(
+                            passed = false,
+                            xpEarned = 0,
+                            totalXp = null,
+                            savedOffline = false,
+                            message = message
+                        )
+                    )
+                    return@launch
                 }
             }
-
             // Preserve the existing offline-first behavior if the session or API is unavailable.
             progressRepo.recordLevelCompletion(level.id, level.xpReward)
             _uiState.update {
@@ -775,6 +1040,21 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                     savedOffline = true,
                     message = "نتیجه فعلاً روی دستگاه ذخیره شد."
                 )
+            )
+        }
+    }
+
+    fun recordReviewAnswer(
+        levelId: String,
+        questionId: String,
+        isCorrect: Boolean
+    ) {
+        playTone(isCorrect)
+        viewModelScope.launch {
+            progressRepo.recordReviewAnswer(
+                levelId = levelId,
+                questionId = questionId,
+                isCorrect = isCorrect
             )
         }
     }

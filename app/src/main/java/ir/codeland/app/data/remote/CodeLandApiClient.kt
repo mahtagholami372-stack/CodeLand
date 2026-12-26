@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 object CodeLandApiClient {
 
     const val BASE_URL =
-        "https://code-land-backend-83620849316.europe-west2.run.app/"
+        "https://code-land-backend-oyddcq7gfa-nw.a.run.app/"
 
     private const val AUTH_MODE_HEADER = "X-CodeLand-Auth"
     private const val AUTH_OPTIONAL = "optional"

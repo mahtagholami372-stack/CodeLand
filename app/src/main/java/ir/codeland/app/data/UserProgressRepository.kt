@@ -1,6 +1,8 @@
 package ir.codeland.app.data
 
 import android.content.Context
+import android.util.Base64
+import ir.codeland.app.model.Level
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -19,10 +21,19 @@ private val Context.userProgressDataStore: DataStore<Preferences> by preferences
     name = "codeland_user_progress"
 )
 
+data class ReviewItem(
+    val levelId: String,
+    val questionId: String,
+    val dueAtMillis: Long,
+    val intervalDays: Int = 1,
+    val repetitions: Int = 0
+)
+
 data class SavedProgress(
     val xp: Int = 0,
     val completedLevelIds: Set<String> = emptySet(),
     val solvedChallengeIds: Set<String> = emptySet(),
+    val reviewItems: List<ReviewItem> = emptyList(),
     val isPremiumUnlocked: Boolean = false,
     val soundEnabled: Boolean = true,
     val isDarkTheme: Boolean = true
@@ -36,7 +47,8 @@ class UserProgressRepository(private val context: Context) {
         val solved: Preferences.Key<Set<String>>,
         val premium: Preferences.Key<Boolean>,
         val sound: Preferences.Key<Boolean>,
-        val theme: Preferences.Key<Boolean>
+        val theme: Preferences.Key<Boolean>,
+        val reviewItems: Preferences.Key<Set<String>>
     )
 
     /**
@@ -54,6 +66,7 @@ class UserProgressRepository(private val context: Context) {
 
     private companion object {
         const val LOCAL_GUEST = "local_guest"
+        const val DAY_MS = 24L * 60 * 60 * 1000
     }
 
     private val activeProfile = MutableStateFlow(LOCAL_GUEST)
@@ -64,7 +77,8 @@ class UserProgressRepository(private val context: Context) {
         solved = stringSetPreferencesKey("${profile}_solved_challenges"),
         premium = booleanPreferencesKey("${profile}_premium_unlocked"),
         sound = booleanPreferencesKey("${profile}_sound_enabled"),
-        theme = booleanPreferencesKey("${profile}_dark_theme")
+        theme = booleanPreferencesKey("${profile}_dark_theme"),
+        reviewItems = stringSetPreferencesKey("${profile}_review_items")
     )
 
     /**
@@ -95,7 +109,8 @@ class UserProgressRepository(private val context: Context) {
             prefs[keys.solved] != null ||
             prefs[keys.premium] != null ||
             prefs[keys.sound] != null ||
-            prefs[keys.theme] != null
+            prefs[keys.theme] != null ||
+            prefs[keys.reviewItems] != null
     }
 
     private fun readProgress(
@@ -118,6 +133,8 @@ class UserProgressRepository(private val context: Context) {
 
             solvedChallengeIds = prefs[keys.solved]
                 ?: if (useLegacy) prefs[LegacyKeys.SOLVED] ?: emptySet() else emptySet(),
+
+            reviewItems = decodeReviewItems(prefs[keys.reviewItems] ?: emptySet()),
 
             isPremiumUnlocked = prefs[keys.premium]
                 ?: if (useLegacy) prefs[LegacyKeys.PREMIUM] ?: false else false,
@@ -195,6 +212,7 @@ class UserProgressRepository(private val context: Context) {
         prefs[source.xp]?.let { prefs[destination.xp] = it }
         prefs[source.completed]?.let { prefs[destination.completed] = it.toSet() }
         prefs[source.solved]?.let { prefs[destination.solved] = it.toSet() }
+        prefs[source.reviewItems]?.let { prefs[destination.reviewItems] = it.toSet() }
         prefs[source.premium]?.let { prefs[destination.premium] = it }
         prefs[source.sound]?.let { prefs[destination.sound] = it }
         prefs[source.theme]?.let { prefs[destination.theme] = it }
@@ -335,6 +353,140 @@ class UserProgressRepository(private val context: Context) {
         }
     }
 
+    private fun encodeReviewItem(item: ReviewItem): String {
+        val level = Base64.encodeToString(
+            item.levelId.toByteArray(Charsets.UTF_8),
+            Base64.NO_WRAP
+        )
+        val question = Base64.encodeToString(
+            item.questionId.toByteArray(Charsets.UTF_8),
+            Base64.NO_WRAP
+        )
+
+        return listOf(
+            level,
+            question,
+            item.dueAtMillis.toString(),
+            item.intervalDays.toString(),
+            item.repetitions.toString()
+        ).joinToString("|")
+    }
+
+    private fun decodeReviewItems(values: Set<String>): List<ReviewItem> {
+        return values.mapNotNull { encoded ->
+            runCatching {
+                val parts = encoded.split("|")
+                require(parts.size == 5)
+
+                ReviewItem(
+                    levelId = String(
+                        Base64.decode(parts[0], Base64.DEFAULT),
+                        Charsets.UTF_8
+                    ),
+                    questionId = String(
+                        Base64.decode(parts[1], Base64.DEFAULT),
+                        Charsets.UTF_8
+                    ),
+                    dueAtMillis = parts[2].toLong(),
+                    intervalDays = parts[3].toInt().coerceIn(1, 30),
+                    repetitions = parts[4].toInt().coerceAtLeast(0)
+                )
+            }.getOrNull()
+        }.distinctBy { it.levelId to it.questionId }
+            .sortedBy { it.dueAtMillis }
+    }
+
+    /**
+     * Save incorrect quiz answers for the active account.
+     * Each new mistake becomes due for review in one day.
+     */
+    suspend fun recordIncorrectAnswers(
+        level: Level,
+        answers: List<Int>,
+        nowMillis: Long = System.currentTimeMillis()
+    ) {
+        val incorrect = level.questions.mapIndexedNotNull { index, question ->
+            val selected = answers.getOrNull(index) ?: return@mapIndexedNotNull null
+
+            if (selected == question.correctIndex) {
+                null
+            } else {
+                ReviewItem(
+                    levelId = level.id,
+                    questionId = question.id,
+                    dueAtMillis = nowMillis + DAY_MS,
+                    intervalDays = 1,
+                    repetitions = 0
+                )
+            }
+        }
+
+        if (incorrect.isEmpty()) return
+
+        val profile = activeProfile.value
+
+        context.userProgressDataStore.edit { prefs ->
+            migrateLegacyGuestData(prefs)
+            val keys = keysFor(profile)
+
+            val existing = decodeReviewItems(
+                prefs[keys.reviewItems] ?: emptySet()
+            ).associateBy { it.levelId to it.questionId }.toMutableMap()
+
+            incorrect.forEach { item ->
+                existing[item.levelId to item.questionId] = item
+            }
+
+            prefs[keys.reviewItems] =
+                existing.values.map(::encodeReviewItem).toSet()
+        }
+    }
+
+    /**
+     * Correct review answers advance through 1, 3, 7, 14 and 30 days.
+     * Incorrect review answers restart at one day.
+     */
+    suspend fun recordReviewAnswer(
+        levelId: String,
+        questionId: String,
+        isCorrect: Boolean,
+        nowMillis: Long = System.currentTimeMillis()
+    ) {
+        val profile = activeProfile.value
+
+        context.userProgressDataStore.edit { prefs ->
+            migrateLegacyGuestData(prefs)
+            val keys = keysFor(profile)
+
+            val items = decodeReviewItems(
+                prefs[keys.reviewItems] ?: emptySet()
+            ).associateBy { it.levelId to it.questionId }.toMutableMap()
+
+            val key = levelId to questionId
+            val current = items[key] ?: return@edit
+
+            val nextInterval = if (!isCorrect) {
+                1
+            } else {
+                when (current.intervalDays) {
+                    1 -> 3
+                    3 -> 7
+                    7 -> 14
+                    else -> 30
+                }
+            }
+
+            items[key] = current.copy(
+                dueAtMillis = nowMillis + nextInterval * DAY_MS,
+                intervalDays = nextInterval,
+                repetitions = if (isCorrect) current.repetitions + 1 else 0
+            )
+
+            prefs[keys.reviewItems] =
+                items.values.map(::encodeReviewItem).toSet()
+        }
+    }
+
     suspend fun resetProgress() {
         val profile = activeProfile.value
 
@@ -345,6 +497,7 @@ class UserProgressRepository(private val context: Context) {
             prefs[keys.xp] = 0
             prefs[keys.completed] = emptySet()
             prefs[keys.solved] = emptySet()
+            prefs[keys.reviewItems] = emptySet()
         }
     }
 }

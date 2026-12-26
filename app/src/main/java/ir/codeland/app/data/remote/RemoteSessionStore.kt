@@ -118,6 +118,82 @@ class RemoteSessionStore(context: Context) {
             .apply()
     }
 
+    /**
+     * Store the guest recovery secret encrypted with the same Android Keystore
+     * AES-GCM key used by the existing Bearer token. The deviceId binding is
+     * stored separately so a stale secret cannot be used for another install.
+     */
+    @Synchronized
+    fun saveRecoveryToken(deviceId: String, recoveryToken: String) {
+        require(deviceId.isNotBlank()) { "Device ID must not be blank." }
+        require(recoveryToken.isNotBlank()) { "Recovery token must not be blank." }
+
+        val cipher = Cipher.getInstance(TRANSFORMATION)
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey())
+        val encryptedBytes = cipher.doFinal(recoveryToken.trim().toByteArray(Charsets.UTF_8))
+
+        prefs.edit()
+            .putString(KEY_RECOVERY_DEVICE_ID, deviceId)
+            .putString(KEY_RECOVERY_TOKEN_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString(KEY_RECOVERY_TOKEN_VALUE, Base64.encodeToString(encryptedBytes, Base64.NO_WRAP))
+            .putBoolean(KEY_RECOVERY_BOUND, true)
+            .apply()
+    }
+
+    /** Read the recovery token only for the same stable installation deviceId. */
+    @Synchronized
+    fun getRecoveryToken(deviceId: String): String? {
+        if (deviceId.isBlank() || prefs.getString(KEY_RECOVERY_DEVICE_ID, null) != deviceId) {
+            return null
+        }
+        val encryptedValue = prefs.getString(KEY_RECOVERY_TOKEN_VALUE, null) ?: return null
+        val encodedIv = prefs.getString(KEY_RECOVERY_TOKEN_IV, null) ?: run {
+            clearRecoveryToken(deviceId)
+            return null
+        }
+
+        return try {
+            val iv = Base64.decode(encodedIv, Base64.NO_WRAP)
+            val encryptedBytes = Base64.decode(encryptedValue, Base64.NO_WRAP)
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                getOrCreateSecretKey(),
+                GCMParameterSpec(GCM_TAG_LENGTH_BITS, iv)
+            )
+            String(cipher.doFinal(encryptedBytes), Charsets.UTF_8).takeIf { it.isNotBlank() }
+        } catch (_: Exception) {
+            clearRecoveryToken(deviceId)
+            null
+        }
+    }
+
+    @Synchronized
+    fun isGuestRecoveryBound(deviceId: String): Boolean =
+        deviceId.isNotBlank() &&
+            prefs.getString(KEY_RECOVERY_DEVICE_ID, null) == deviceId &&
+            prefs.getBoolean(KEY_RECOVERY_BOUND, false)
+
+    @Synchronized
+    fun markGuestRecoveryBound(deviceId: String, bound: Boolean) {
+        if (deviceId.isBlank()) return
+        prefs.edit()
+            .putString(KEY_RECOVERY_DEVICE_ID, deviceId)
+            .putBoolean(KEY_RECOVERY_BOUND, bound)
+            .apply()
+    }
+
+    @Synchronized
+    fun clearRecoveryToken(deviceId: String) {
+        if (deviceId.isNotBlank() && prefs.getString(KEY_RECOVERY_DEVICE_ID, null) != deviceId) return
+        prefs.edit()
+            .remove(KEY_RECOVERY_TOKEN_VALUE)
+            .remove(KEY_RECOVERY_TOKEN_IV)
+            .remove(KEY_RECOVERY_BOUND)
+            .remove(KEY_RECOVERY_DEVICE_ID)
+            .apply()
+    }
+
     private fun getOrCreateSecretKey(): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE)
         keyStore.load(null)
@@ -154,5 +230,9 @@ class RemoteSessionStore(context: Context) {
         private const val KEY_TOKEN_VALUE = "encrypted_token"
         private const val KEY_TOKEN_IV = "token_iv"
         private const val KEY_TOKEN_EXPIRES_AT = "token_expires_at"
+        private const val KEY_RECOVERY_DEVICE_ID = "guest_recovery_device_id"
+        private const val KEY_RECOVERY_TOKEN_VALUE = "encrypted_guest_recovery_token"
+        private const val KEY_RECOVERY_TOKEN_IV = "guest_recovery_token_iv"
+        private const val KEY_RECOVERY_BOUND = "guest_recovery_bound"
     }
 }
