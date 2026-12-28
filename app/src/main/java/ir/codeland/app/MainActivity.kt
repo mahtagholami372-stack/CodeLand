@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -380,7 +381,8 @@ private fun CodeLandAuthenticationScreen(
                                                     R.string.google_web_client_id
                                                 )
                                             )
-                                            vm.authenticateWithGoogle(result.idToken)
+                                            email = result.email
+                                            vm.authenticateWithGoogle(result.idToken, result.email)
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled
                                         } catch (error: Exception) {
@@ -423,6 +425,15 @@ private fun CodeLandAuthenticationScreen(
                             }
                         }
 
+                        if (state.isGoogleLinkPending) {
+                            Text(
+                                "برای اتصال حساب Google، رمز عبور حساب CodeLand با همین ایمیل را وارد کن و دکمه ورود را بزن.",
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.primary,
+                                fontSize = 12.sp
+                            )
+                        }
+
                         if (isRegistering && !canLinkGuest && !state.requiresSignIn) {
                             OutlinedTextField(
                                 value = displayName,
@@ -441,6 +452,7 @@ private fun CodeLandAuthenticationScreen(
                         OutlinedTextField(
                             value = email,
                             onValueChange = {
+                                Log.d("CodeLandLogin", "Email input changed; length=${it.length}")
                                 email = it
                                 localError = null
                                 vm.clearAccountMessage()
@@ -546,6 +558,7 @@ private fun CodeLandAuthenticationScreen(
 
                         Button(
                             onClick = {
+                                Log.d("CodeLandLogin", "Purple button tapped; emailLength=${email.length}, registering=$isRegistering")
                                 localError = when {
                                     email.isBlank() ->
                                         "آدرس ایمیل را وارد کن"
@@ -2417,6 +2430,12 @@ private fun ProfileAccountSection(
     var confirmPassword by remember { mutableStateOf("") }
     var localError by remember { mutableStateOf<String?>(null) }
 
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val googleAuthManager = remember(context) { GoogleAuthManager(context) }
+    val coroutineScope = rememberCoroutineScope()
+    var isGoogleLinkInProgress by remember { mutableStateOf(false) }
+
     LaunchedEffect(canLinkGuest, state.requiresSignIn) {
         if (state.requiresSignIn) {
             showLogin = true
@@ -2492,6 +2511,76 @@ private fun ProfileAccountSection(
                 "حساب شخصی تو به این دستگاه متصل است.",
                 fontSize = 13.sp
             )
+
+            if (state.googleLinked) {
+                Text(
+                    "حساب Google به این حساب متصل است.",
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
+            } else {
+                Button(
+                    onClick = {
+                        val hostActivity = activity
+                        if (hostActivity == null) {
+                            localError = "امکان باز کردن ورود Google وجود ندارد."
+                        } else if (
+                            !isGoogleLinkInProgress &&
+                            !state.isAccountActionInProgress
+                        ) {
+                            coroutineScope.launch {
+                                isGoogleLinkInProgress = true
+                                localError = null
+                                vm.clearAccountMessage()
+
+                                try {
+                                    val result = googleAuthManager.signIn(
+                                        activity = hostActivity,
+                                        webClientId = context.getString(
+                                            R.string.google_web_client_id
+                                        )
+                                    )
+                                    vm.linkGoogleToCurrentAccount(
+                                        idToken = result.idToken,
+                                        googleEmail = result.email
+                                    )
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    localError = error.message
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: "اتصال حساب Google ناموفق بود."
+                                } finally {
+                                    isGoogleLinkInProgress = false
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isGoogleLinkInProgress &&
+                        !state.isAccountActionInProgress,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (isGoogleLinkInProgress ||
+                        state.isAccountActionInProgress
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text("اتصال حساب Google")
+                    }
+                }
+            }
+
+            localError?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
+            }
 
             Button(
                 onClick = { vm.logout() },

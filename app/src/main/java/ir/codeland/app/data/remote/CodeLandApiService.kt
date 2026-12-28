@@ -181,6 +181,7 @@ data class UserProfileDto(
     val unlockedRegionIds: List<String>,
     val unlockedBadgeIds: List<String>,
     val email: String? = null,
+    val googleLinked: Boolean = false,
     val entitlements: UserEntitlementsDto = UserEntitlementsDto(),
     val learningState: UserLearningStateDto = UserLearningStateDto()
 )

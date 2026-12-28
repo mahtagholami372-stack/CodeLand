@@ -19,6 +19,7 @@ import ir.codeland.app.data.remote.RegisterRequestDto
 import ir.codeland.app.data.remote.RemoteSessionStore
 import ir.codeland.app.data.remote.SessionRequestDto
 import ir.codeland.app.data.remote.UserProfileDto
+import org.json.JSONObject
 import retrofit2.HttpException
 import java.io.IOException
 import java.text.ParsePosition
@@ -73,6 +74,8 @@ data class CodeLandUiState(
     val reviewItems: List<ReviewItem> = emptyList(),
     val selectedTab: Int = 0,
     val accountEmail: String? = null,
+    val googleLinked: Boolean = false,
+    val isGoogleLinkPending: Boolean = false,
     val hasValidSession: Boolean = false,
     val isSessionInitialized: Boolean = false,
     val requiresSignIn: Boolean = false,
@@ -87,6 +90,8 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
 
     private val progressRepo = UserProgressRepository(application)
     private val sessionStore = RemoteSessionStore(application)
+    private var pendingGoogleLinkIdToken: String? = null
+    private var pendingGoogleLinkEmail: String? = null
     private val tokenRefreshMutex = Mutex()
     private val tokenRefreshWindowMs = 7L * 24 * 60 * 60 * 1000
     private val api = CodeLandApiClient.createService {
@@ -345,6 +350,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                     _uiState.update { current ->
                         current.copy(
                             accountEmail = null,
+                    googleLinked = false,
                             hasValidSession = false,
                             requiresSignIn = true,
                             isSessionInitialized = true,
@@ -428,6 +434,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                 hearts = user.learningState.hearts,
                 maxHearts = user.learningState.maxHearts,
                 accountEmail = user.email,
+                googleLinked = user.googleLinked,
                 isSessionInitialized = true,
                 hasValidSession = hasValidToken,
                 requiresSignIn = false,
@@ -509,11 +516,26 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
 
     private fun accountErrorMessage(error: Exception): String {
         return when (error) {
-            is HttpException -> when (error.code()) {
-                400 -> "اطلاعات واردشده معتبر نیست؛ ایمیل و رمز عبور را بررسی کن"
-                401 -> "ایمیل یا رمز عبور اشتباه است، یا نشست مهمان اعتبار ندارد"
-                409 -> "این ایمیل قبلاً ثبت شده یا این حساب قبلاً به ایمیل متصل شده است"
-                else -> "خطای سرور (${error.code()})؛ دوباره تلاش کن"
+            is HttpException -> {
+                val body = runCatching {
+                    error.response()?.errorBody()?.string().orEmpty()
+                }.getOrDefault("")
+
+                val serverMessage = runCatching {
+                    val json = JSONObject(body)
+                    listOf("error", "message", "detail")
+                        .map { json.optString(it).trim() }
+                        .firstOrNull { it.isNotEmpty() && it != "null" }
+                }.getOrNull()
+
+                val readableBody = body
+                    .replace(Regex("<[^>]*>"), " ")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                    .take(240)
+
+                serverMessage ?: readableBody.takeIf { it.isNotEmpty() }
+                    ?: "Server rejected the request (HTTP ${error.code()})"
             }
             is IOException -> "اتصال اینترنت برقرار نیست؛ اطلاعات محلی حفظ شده‌اند"
             else -> "خطای غیرمنتظره در عملیات حساب کاربری"
@@ -739,6 +761,25 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
 
         viewModelScope.launch {
             try {
+                val pendingGoogleToken = pendingGoogleLinkIdToken
+                val pendingGoogleEmail = pendingGoogleLinkEmail
+
+                if (
+                    !pendingGoogleToken.isNullOrBlank() &&
+                    !pendingGoogleEmail.isNullOrBlank() &&
+                    pendingGoogleEmail != normalizedEmail
+                ) {
+                    _uiState.update { current ->
+                        current.copy(
+                            isAccountActionInProgress = false,
+                            isGoogleLinkPending = true,
+                            accountMessage = "برای اتصال Google باید با ایمیل $pendingGoogleEmail وارد شوی.",
+                            accountMessageIsError = true
+                        )
+                    }
+                    return@launch
+                }
+
                 val response = api.login(
                     LoginRequestDto(
                         email = normalizedEmail,
@@ -746,6 +787,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                     )
                 )
 
+                // Authenticate the existing CodeLand account first.
                 sessionStore.saveToken(response.token, response.expiresAt)
 
                 applyRemoteUser(
@@ -753,10 +795,151 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                     hasValidToken = true
                 )
 
+                if (!pendingGoogleToken.isNullOrBlank()) {
+                    val linkResponse = try {
+                        // This request now carries the authenticated CodeLand Bearer token.
+                        api.linkGoogleAccount(
+                            GoogleAuthRequestDto(idToken = pendingGoogleToken)
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (linkError: Exception) {
+                        pendingGoogleLinkIdToken = null
+                        pendingGoogleLinkEmail = null
+
+                        _uiState.update { current ->
+                            current.copy(
+                                isAccountActionInProgress = false,
+                                isGoogleLinkPending = false,
+                                accountMessage = "وارد حساب شدی، اما اتصال Google ناموفق بود: ${accountErrorMessage(linkError)}",
+                                accountMessageIsError = true,
+                                isBackendOnline = linkError !is IOException
+                            )
+                        }
+                        return@launch
+                    }
+
+                    sessionStore.saveToken(
+                        linkResponse.token,
+                        linkResponse.expiresAt
+                    )
+
+                    pendingGoogleLinkIdToken = null
+                    pendingGoogleLinkEmail = null
+
+                    applyRemoteUser(
+                        user = linkResponse.user,
+                        hasValidToken = true,
+                        importGuestProgress = false
+                    )
+
+                    _uiState.update {
+                        it.copy(
+                            isAccountActionInProgress = false,
+                            isGoogleLinkPending = false,
+                            accountMessage = "حساب Google با موفقیت به حساب فعلی متصل شد",
+                            accountMessageIsError = false,
+                            isBackendOnline = true
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isAccountActionInProgress = false,
+                            isGoogleLinkPending = false,
+                            accountMessage = "با موفقیت وارد حساب شدی",
+                            accountMessageIsError = false,
+                            isBackendOnline = true
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                reportAccountError(error)
+            }
+        }
+    }
+
+    /**
+     * Link Google to the currently authenticated email/password account.
+     * The backend attaches Google to the existing userId.
+     */
+    fun linkGoogleToCurrentAccount(idToken: String, googleEmail: String) {
+        if (idToken.isBlank()) {
+            _uiState.update {
+                it.copy(
+                    accountMessage = "توکن Google معتبر نیست",
+                    accountMessageIsError = true
+                )
+            }
+            return
+        }
+
+        val current = _uiState.value
+        val currentEmail = current.accountEmail?.trim()?.lowercase()
+        val selectedGoogleEmail = googleEmail.trim().lowercase()
+
+        if (!current.hasValidSession || current.requiresSignIn ||
+            currentEmail.isNullOrBlank()
+        ) {
+            _uiState.update {
+                it.copy(
+                    accountMessage = "ابتدا با ایمیل و رمز عبور وارد حساب خود شو",
+                    accountMessageIsError = true
+                )
+            }
+            return
+        }
+
+        if (selectedGoogleEmail.isBlank() || selectedGoogleEmail != currentEmail) {
+            _uiState.update {
+                it.copy(
+                    accountMessage = "ایمیل Google باید با ایمیل حساب CodeLand یکسان باشد",
+                    accountMessageIsError = true
+                )
+            }
+            return
+        }
+
+        if (current.googleLinked) {
+            _uiState.update {
+                it.copy(
+                    accountMessage = "حساب Google از قبل متصل است",
+                    accountMessageIsError = false
+                )
+            }
+            return
+        }
+
+        if (current.isAccountActionInProgress) return
+
+        _uiState.update {
+            it.copy(
+                isAccountActionInProgress = true,
+                accountMessage = null,
+                accountMessageIsError = false
+            )
+        }
+
+        viewModelScope.launch {
+            try {
+                val response = api.linkGoogleAccount(
+                    GoogleAuthRequestDto(idToken = idToken)
+                )
+
+                sessionStore.saveToken(response.token, response.expiresAt)
+
+                applyRemoteUser(
+                    user = response.user,
+                    hasValidToken = true,
+                    importGuestProgress = false
+                )
+
                 _uiState.update {
                     it.copy(
                         isAccountActionInProgress = false,
-                        accountMessage = "با موفقیت وارد حساب شدی",
+                        accountMessage = "حساب Google با موفقیت به حساب فعلی متصل شد",
                         accountMessageIsError = false,
                         isBackendOnline = true
                     )
@@ -773,7 +956,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
      * Link Google to the active guest account, or sign into an already-linked
      * Google account. Linking keeps the existing server userId and progress.
      */
-    fun authenticateWithGoogle(idToken: String) {
+    fun authenticateWithGoogle(idToken: String, googleEmail: String = "") {
         if (idToken.isBlank()) {
             _uiState.update {
                 it.copy(
@@ -809,6 +992,8 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 sessionStore.saveToken(response.token, response.expiresAt)
+                pendingGoogleLinkIdToken = null
+                pendingGoogleLinkEmail = null
 
                 applyRemoteUser(
                     user = response.user,
@@ -819,6 +1004,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                 _uiState.update {
                     it.copy(
                         isAccountActionInProgress = false,
+                        isGoogleLinkPending = false,
                         accountMessage = if (linkGuest) {
                             "حساب Google متصل شد؛ پیشرفت حساب مهمان حفظ شد"
                         } else {
@@ -830,6 +1016,24 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (error: HttpException) {
+                if (!linkGuest && error.code() == 409 && googleEmail.isNotBlank()) {
+                    // Keep the Google token until the owner authenticates the existing CodeLand account.
+                    pendingGoogleLinkIdToken = idToken
+                    pendingGoogleLinkEmail = googleEmail.trim().lowercase()
+
+                    _uiState.update {
+                        it.copy(
+                            isAccountActionInProgress = false,
+                            isGoogleLinkPending = true,
+                            accountMessage = "این ایمیل از قبل حساب CodeLand دارد. رمز عبور همان حساب را وارد کن و دکمه ورود را بزن تا Google به آن متصل شود.",
+                            accountMessageIsError = true,
+                            isBackendOnline = true
+                        )
+                    }
+                } else {
+                    reportAccountError(error)
+                }
             } catch (error: Exception) {
                 reportAccountError(error)
             }
@@ -872,6 +1076,7 @@ class CodeLandViewModel(application: Application) : AndroidViewModel(application
             _uiState.update { current ->
                 current.copy(
                     accountEmail = null,
+                    googleLinked = false,
                     hasValidSession = false,
                     requiresSignIn = true,
                     isAccountActionInProgress = false,

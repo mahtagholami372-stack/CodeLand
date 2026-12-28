@@ -3,6 +3,9 @@ package ir.codeland.app.auth
 import android.app.Activity
 import android.content.Context
 import android.content.MutableContextWrapper
+import android.util.Base64
+import android.util.Log
+import org.json.JSONObject
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -68,6 +71,18 @@ class GoogleAuthManager(context: Context) {
         require(idToken.isNotBlank()) {
             "Google returned an empty ID Token."
         }
+
+        val tokenPayload = idToken.split(".").getOrNull(1)
+            ?: throw IllegalStateException("Google ID Token has an invalid format.")
+        val decodedPayload = String(
+            Base64.decode(tokenPayload, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP),
+            Charsets.UTF_8
+        )
+        val payloadJson = JSONObject(decodedPayload)
+        Log.d(
+            "GoogleAuth",
+            "Token audience aud=${payloadJson.optString("aud")}, azp=${payloadJson.optString("azp")}"
+        )
 
         return GoogleSignInResult(
             idToken = idToken,

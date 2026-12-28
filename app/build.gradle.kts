@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "2.0.0-filament"
-        resValue("string", "google_web_client_id", "1065537208748-eddbjmsv0i15l01lp5k6kr2vro3buc7.apps.googleusercontent.com")
+        resValue("string", "google_web_client_id", "1065537208748-eddbjmsv0i15l01lp5k6kr2vro3bucd7.apps.googleusercontent.com")
     }
 
     buildTypes {
